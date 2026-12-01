@@ -19,8 +19,7 @@
   "github_notify_user": "dlockar1",
   "paid_checks": {
     "times": [
-      "10:00",
-      "14:30"
+      "10:00"
     ],
     "window_minutes": 50,
     "retailers": [
@@ -31,9 +30,9 @@
       "cvs"
     ],
     "retailers_note": "Ace off Dec 1 (6 credits for one product, ambiguous zeros). Barnes & Noble off Dec 1 (answers not eligible for every 30th EAN; catalog finds no match). Add either back here to turn it on.",
-    "monthly_credit_cap": 1100,
+    "monthly_credit_cap": 1300,
     "stop_below_remaining": 25,
-    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips. Estimated per pull: Target ~10 (search + 1 per TCIN), Dollar General ~10 (30th ETB ring 5 + search 1 + 1 per other ETB UPC), Walmart 17 (stores list + 4 stores x 2 searches x 2), Costco 1-2, CVS 4: about 40 a pull, ~2,400 a month. Run mode paid-now for an extra check."
+    "note": "Once a day (Devon, Dec 1 14:38: mornings only), in the 10:00-10:50 AM CT window. Dec 1 14:34 run: Target 6, Walmart 17, Dollar General 7, Costco 3, CVS 4 = 37 credits; Walmart can add up to 8 for store-level confirmations. About 1,100-1,350 a month. Run mode paid-now for an extra check."
   },
   "ace_anchor_store": "11482",
   "ace_anchor_note": "Ace store 11482 (8829 W Central Ave, Wichita; acehardware.com/store-details/11482): Ace has no ZIP search, so stock is read at this store and the 25 stores Ace lists as nearest to it",

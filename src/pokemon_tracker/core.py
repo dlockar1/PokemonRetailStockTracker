@@ -170,7 +170,8 @@ def utcnow() -> datetime:
 
 _REJECT = ("case", "2 pack", "2pack", "two pack", "set of", "lot of", "bundle of", "x2", "x 2", "japanese", "chinese",
            "korean", "thai", "indonesian", "pokemon center", "empty", "sleeve", "binder", "dice", "deck box", "storage",
-           "display only", "box only", "no cards", "opened", "digital code", "code card", "plush", "figure only")
+           "display only", "box only", "no cards", "opened", "digital code", "code card", "plush", "figure only",
+           "placeholder")
 
 
 def _norm(name: str) -> str:

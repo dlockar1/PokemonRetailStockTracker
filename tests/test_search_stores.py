@@ -1,5 +1,6 @@
 """Search-based collectors (Walmart in-store search, Costco, CVS, Target and DG any-set ETBs) on synthetic replies."""
 from decimal import Decimal
+import urllib.error
 
 from conftest import NOW
 from pokemon_tracker import cli
@@ -29,7 +30,9 @@ def test_classify_any_etb_and_30th_items_and_rejects():
         assert classify(bad) is None, bad
 
 
-def walmart_route(rows_by_store, calls):
+def walmart_route(rows_by_store, calls, pickup=None):
+    pickup = pickup or {}
+
     def route(path, payload):
         calls.append((path, payload))
         if path == "/api/v1/walmart/stores":
@@ -37,28 +40,47 @@ def walmart_route(rows_by_store, calls):
                 {"store_id": "4321", "name": "N Meridian", "latitude": CENTER[0] + 0.03, "longitude": CENTER[1], "address": {"line1": "1 Test", "city": "Wichita", "state": "KS"}},
                 {"store_id": "3283", "name": "Maize", "latitude": CENTER[0] + 0.05, "longitude": CENTER[1], "address": "2 Test"},
                 {"store_id": "9999", "name": "Far", "latitude": CENTER[0] + 2, "longitude": CENTER[1]}]})
+        if path == "/api/v1/walmart/product":
+            p = pickup.get((payload["store_id"], payload["product_id"]))
+            if p is None:
+                return urllib.error.HTTPError("u", 404, "x", {}, None)
+            return envelope({"name": "x", "seller_type": "INTERNAL", "fulfillment": {"pickup": p, "aisle": "T9"}}, used=2)
         assert path == "/api/v1/walmart/search" and payload["fulfillment_type"] == "in_store" and payload["delivery_zip"] == "67205"
         return envelope({"products": rows_by_store.get(payload["store_id"], {}).get(payload["query"], [])}, used=2)
     return route
 
 
-def test_walmart_searches_each_chosen_store_and_keeps_only_watched_products(cfg, registry):
+def test_walmart_search_rows_are_candidates_and_only_store_pickup_confirms(cfg, registry):
     calls = []
     rows = {"4321": {"pokemon elite trainer box": [
                 {"us_item_id": "1", "name": ETB_OTHER, "price": 49.97, "seller_name": "Walmart.com"},
                 {"us_item_id": "2", "name": "Pokemon Elite Trainer Box Sleeves", "price": 9.97},
-                {"us_item_id": "3", "name": ETB_30, "price": 119.0, "seller_name": "DealDudes"}]},
+                {"us_item_id": "3", "name": ETB_30, "price": 119.0, "seller_name": "DealDudes"},
+                {"us_item_id": "5", "name": "POKEMON WMUS D7 ELITE TRAINER BOX PLACEHOLDER", "price": 69.0},
+                {"us_item_id": "6", "name": "Pokemon TCG: Vivid Voltage Elite Trainer Box", "price": 69.0,
+                 "availability_status": "OUT_OF_STOCK"}]},
             "3283": {"pokemon 30th celebration": [{"us_item_id": "4", "name": "Pokemon TCG: 30th Celebration Ultra-Premium Collection", "price": 224.97}]}}
-    client = Scavio("K", post=FakePost(walmart_route(rows, calls)))
+    client = Scavio("K", post=FakePost(walmart_route(rows, calls, pickup={("4321", "1"): True, ("3283", "4"): False})))
     c = with_cfg(cfg, walmart={"stores": ["4321", "3283", "9999"], "queries": ["pokemon elite trainer box", "pokemon 30th celebration"]})
     r = ss.walmart(client, registry, c, NOW)
     assert r.ok and r.searched == {"4321", "3283"}                       # 9999 is outside 30 mi
-    assert client.credits_used == 1 + 2 * 2 * 2
+    assert client.credits_used == 1 + 2 * 2 * 2 + 2 * 2                  # stores + 4 searches + 2 confirmations
     by = {o.native_id: o for o in r.observations}
-    assert set(by) == {"1", "3", "4"}
-    assert assess(by["1"], c)[0] and by["1"].product_name == ETB_OTHER and by["1"].product_id == "pkmn-any-etb"
-    assert by["3"].seller == "marketplace" and not assess(by["3"], c)[0]
-    assert by["4"].kind == "UPC" and assess(by["4"], c)[0]
+    assert set(by) == {"1", "3", "4", "6"}                               # sleeves and placeholder never match
+    assert by["1"].status == "in_stock" and by["1"].confidence == "high" and assess(by["1"], c)[0]
+    assert "aisle T9" in by["1"].note and by["1"].product_name == ETB_OTHER
+    assert by["3"].seller == "marketplace" and by["3"].status == "unknown"   # never confirmed, never alerts
+    assert by["4"].status == "out_of_stock" and by["6"].status == "out_of_stock"
+    assert sum(1 for p, _ in calls if p == "/api/v1/walmart/product") == 2
+
+
+def test_walmart_confirmations_are_capped_per_check(cfg, registry):
+    calls = []
+    rows = {"4321": {"q": [{"us_item_id": str(i), "name": ETB_OTHER, "price": 49.0} for i in range(10)]}}
+    client = Scavio("K", post=FakePost(walmart_route(rows, calls)))
+    r = ss.walmart(client, registry, with_cfg(cfg, walmart={"stores": ["4321"], "queries": ["q"]}), NOW)
+    assert sum(1 for p, _ in calls if p == "/api/v1/walmart/product") == ss.MAX_CONFIRM
+    assert not any(assess(o, cfg)[0] for o in r.observations)            # 404 = not carried; the rest unconfirmed
 
 
 def test_unexpected_reply_shape_marks_the_source_failed(cfg, registry):

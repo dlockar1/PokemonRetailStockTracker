@@ -31,6 +31,10 @@
 - A search lists only what it found, so an open alert at a fully searched store that no longer shows the item is a miss.
 - About 40 credits a check (~2,400 a month): needs Devon's budget decision.
 
+**Dec 1, 2026, 14:34 CT run: 24 false alerts.** Walmart's in-store search listed six old catalog ETBs (Vivid Voltage, Chilling Reign, Fusion Strike, "AST", two "placeholder" items) at a flat $69 at all four stores, plus marketplace offers. Being listed is not stock. Fix: a search row is only a candidate; the documented store-level product call (`fulfillment.pickup`, 2 credits) must confirm before anything alerts, at most 4 per check; names with "placeholder" are rejected; a row that says out of stock is out of stock. Issues #4-#27 closed as false alarms.
+
+**Dec 1, 2026, 14:38 CT** (Devon): one paid check a day, in the morning (10:00-10:50 CT window). Measured 14:34 run: Target 6, Walmart 17, Dollar General 7 (all 46 DGs read), Costco 3, CVS 4 = 37 credits. Cap 1,300 a month.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import datetime
+from decimal import Decimal
 
 from ..core import Observation, Registry, RetailerProduct, classify, miles
 from .bestbuy import Result, SourceError
@@ -46,6 +47,25 @@ def _int(v) -> int | None:
 
 
 # ------------------------------------------------------------------------------------------------- Walmart
+MAX_CONFIRM = 4             # store-level product calls per check (2 credits each)
+
+
+def _walmart_row_stock(r: dict) -> str:
+    """What a search row itself says about stock, if anything: in_stock | out_of_stock | silent."""
+    for k in ("availability_status", "availability", "stock_status", "inventory_status", "availabilityStatus"):
+        v = r.get(k)
+        if isinstance(v, str):
+            u = v.upper().replace(" ", "_")
+            if "OUT" in u or "UNAVAILABLE" in u or "NOT_AVAILABLE" in u:
+                return "out_of_stock"
+            if "IN_STOCK" in u or u in ("AVAILABLE", "LIMITED_STOCK"):
+                return "in_stock"
+    for k in ("in_stock", "is_in_stock", "available", "out_of_stock", "is_out_of_stock"):
+        if isinstance(r.get(k), bool):
+            return "in_stock" if r[k] != k.endswith("out_of_stock") else "out_of_stock"
+    return "silent"
+
+
 def walmart(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Result:
     wcfg = cfg.get("walmart") or {}
     wanted = [str(x) for x in wcfg.get("stores") or []]
@@ -69,6 +89,7 @@ def walmart(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Res
     chosen = [sid for sid in wanted if sid in info and info[sid][0] is not None and info[sid][0] <= cfg["radius_miles"]] \
         or [sid for sid, v in sorted(info.items(), key=lambda kv: kv[1][0] or 999) if v[0] is not None][:1]
     observations, problems, searched, seen = [], [], set(), set()
+    confirmations = 0
     for sid in chosen:
         dist, name, address = info[sid]
         complete = True
@@ -93,13 +114,41 @@ def walmart(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Res
                 seller_type = str(r.get("seller_type") or "").upper()
                 first_party = seller_type == "INTERNAL" or seller_name.lower().startswith("walmart") or \
                     (not seller_type and not seller_name)
+                # Dec 1 lesson: the in-store search also lists old catalog items (2020-21 ETBs at a flat $69 at every
+                # store, "placeholder" names) and marketplace offers, so being listed is NOT stock. A row is only a
+                # candidate; the store-level product call (fulfillment.pickup, 2 credits) decides, for a few per check.
+                row_says = _walmart_row_stock(r)
+                price = _price_of(r)
+                status, confidence, note = "unknown", "unknown", f"search row: {row_says}"
+                if row_says != "out_of_stock" and first_party and price is not None and \
+                        price <= Decimal(str(cfg["max_price"].get(hit[1], 0))) and confirmations < MAX_CONFIRM:
+                    confirmations += 1
+                    try:
+                        detail = client.call("/api/v1/walmart/product", {"product_id": str(pid),
+                                                                         "delivery_zip": cfg["postal_code"], "store_id": sid})
+                        f = detail.get("fulfillment") or {}
+                        if str(detail.get("seller_type") or "").upper() not in ("", "INTERNAL") or detail.get("is_marketplace_seller"):
+                            first_party = False
+                        if f.get("pickup") is True:
+                            status, confidence, note = "in_stock", "high", "Walmart confirms store pickup at this store"
+                        elif f.get("pickup") is False:
+                            status, note = "out_of_stock", "Walmart: no store pickup at this store"
+                        if f.get("aisle"):
+                            note += f"; aisle {f['aisle']}"
+                    except OutOfCredits:
+                        raise
+                    except SourceError as exc:
+                        status, note = ("out_of_stock", "not carried at this store (404)") if "HTTP 404" in str(exc) \
+                            else ("unknown", f"confirm failed: {exc}")
+                elif row_says == "out_of_stock":
+                    status = "out_of_stock"
                 observations.append(Observation(
                     retailer="walmart", native_id=str(pid), product_id=hit[0], kind=hit[1], store_id=sid,
                     store_name=f"Walmart {name}", address=address, distance_miles=dist, channel="pickup",
-                    status="in_stock", confidence="probable", price=_price_of(r), observed_at=now,
+                    status=status, confidence=confidence, price=price, observed_at=now,
                     product_url=str(_first(r, "url", "product_url", "link") or f"https://www.walmart.com/ip/{pid}"),
                     seller="first_party" if first_party else "marketplace", identity="verified",
-                    product_name=pname, note="listed for in-store pickup at this store"))
+                    product_name=pname, note=note))
         if complete:
             searched.add(sid)
     detail = f"{len(observations)} matching items across {len(chosen)} store(s)" + "".join(f"; {p}" for p in problems)

@@ -127,10 +127,14 @@ def ct(h, m):
     (ct(9, 55), None), (ct(10, 0), "2026-12-01 10:00"), (ct(10, 45), "2026-12-01 10:00"), (ct(10, 51), None),
     (ct(14, 37), "2026-12-01 14:30"), (ct(15, 30), None)])
 def test_paid_check_windows(cfg, when, expected):
-    assert cli.paid_slot_due(cfg, {}, when) == expected
+    two = {**cfg, "paid_checks": {**cfg["paid_checks"], "times": ["10:00", "14:30"]}}
+    assert cli.paid_slot_due(two, {}, when) == expected
+    if expected and expected.endswith("14:30"):
+        assert cli.paid_slot_due(cfg, {}, when) is None            # settings now: mornings only
 
 
 def test_paid_check_runs_once_per_slot(cfg):
+    cfg = {**cfg, "paid_checks": {**cfg["paid_checks"], "times": ["10:00", "14:30"]}}
     state = {"paid": {"done": ["2026-12-01 10:00"]}}
     assert cli.paid_slot_due(cfg, state, ct(10, 15)) is None
     assert cli.paid_slot_due(cfg, state, ct(14, 31)) == "2026-12-01 14:30"
@@ -149,4 +153,4 @@ def test_summary_lists_qualifying_first_then_leads(cfg, registry):
     assert lines[0] == "Target: none in stock at 0 stores within 30 mi"
     assert lines[1].startswith("Dollar General QUALIFIES: 30th Celebration ETB x2 $50.00 - 1 A St")
     assert "lead" in lines[2] and "not sellable" in lines[2]
-    assert lines[-1] == "Credits this month: 14 of 1100"
+    assert lines[-1] == "Credits this month: 14 of 1300"
