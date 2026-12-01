@@ -20,7 +20,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from ..core import Observation, Registry, identity_ok, miles, money
+from dataclasses import replace
+
+from ..core import Observation, Registry, RetailerProduct, classify, identity_ok, miles, money
 
 API = "https://api.bestbuy.com/v1"
 
@@ -35,6 +37,7 @@ class Result:
     ok: bool
     detail: str
     requests: int
+    searched: set | None = None     # stores a search-based collector searched completely (absence = not listed)
 
 
 def http_get(url: str, timeout: int = 25) -> dict:
@@ -87,6 +90,23 @@ def collect(client: BestBuy, registry: Registry, cfg: dict, now: datetime) -> Re
             local[sid] = (s, round(d, 1))
     observations: list[Observation] = []
     problems = []
+    names: dict[str, str] = {}
+    if (cfg.get("any_etb") or {}).get("enabled"):
+        # Any set's ETB: Best Buy's own catalog search (free), classified by name, checked like registered SKUs.
+        try:
+            found = client._call("/products(search=pokemon&search=elite&search=trainer&search=box)",
+                                 show="sku,name", pageSize=50)
+            extra = []
+            known = {x.native_id for x in registry.listings if x.retailer == "bestbuy"}
+            for p in found.get("products") or []:
+                hit = classify(str(p.get("name") or ""))
+                if hit and p.get("sku") is not None and str(p["sku"]) not in known:
+                    names[str(p["sku"])] = str(p["name"])
+                    extra.append(RetailerProduct("bestbuy", str(p["sku"]), hit[0], "", "provisional", ("Elite Trainer Box",)
+                                                 if hit[1] == "ETB" else ()))
+            registry = registry.with_extra(extra)
+        except SourceError as exc:
+            problems.append(f"ETB search: {exc}")
     for listing in registry.for_retailer("bestbuy"):
         product = registry.products[listing.product_id]
         try:
@@ -119,6 +139,7 @@ def collect(client: BestBuy, registry: Registry, cfg: dict, now: datetime) -> Re
                 observations.append(Observation(
                     channel="pickup" if pickup else "shelf", status="limited" if low else "in_stock",
                     confidence="high" if pickup else "probable", low_stock=low, **base))
+    observations = [replace(o, product_name=names[o.native_id]) if o.native_id in names else o for o in observations]
     ok = not problems
     detail = f"{len(local)} stores within {cfg['radius_miles']} mi; " + ("all products read" if ok else "; ".join(problems))
     return Result(observations, ok, detail, client.requests)

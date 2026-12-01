@@ -250,72 +250,6 @@ def _price_of(d: dict):
     return money(p)
 
 
-def walmart(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Result:
-    observations, problems = [], []
-    listings = registry.for_retailer("walmart")
-    if not listings:
-        return Result([], True, "no Walmart items configured", client.credits_used)
-    center = cfg["center"]
-    try:
-        stores = client.call("/api/v1/walmart/stores", {"zipcode": cfg["postal_code"]}).get("stores") or []
-    except OutOfCredits:
-        raise
-    except SourceError as exc:
-        return Result([], False, f"store list: {exc}", client.credits_used)
-    local = []
-    for s in stores:
-        try:
-            d = miles(center["lat"], center["lon"], float(s["latitude"]), float(s["longitude"]))
-        except (KeyError, TypeError, ValueError):
-            if not isinstance(s.get("distance_miles"), (int, float)):
-                continue
-            d = float(s["distance_miles"])          # Walmart's own distance when coordinates are missing
-        if d <= cfg["radius_miles"]:
-            local.append((round(d, 1), s))
-    local.sort(key=lambda x: x[0])
-    chosen = local[: cfg.get("walmart_stores_per_check", 1)]
-    if not chosen:
-        return Result([], False, "no Walmart within the radius in the store list", client.credits_used)
-    for dist, s in chosen:
-        sid = str(s.get("store_id"))
-        for listing in listings:
-            product = registry.products[listing.product_id]
-            try:
-                info = client.call("/api/v1/walmart/product", {"product_id": listing.native_id,
-                                                               "delivery_zip": cfg["postal_code"], "store_id": sid})
-            except OutOfCredits:
-                raise
-            except SourceError as exc:
-                if "HTTP 404" in str(exc):            # documented: this store doesn't carry the item
-                    info = None
-                else:
-                    problems.append(f"{listing.native_id} at {sid}: {exc}")
-                    continue
-            base = dict(retailer="walmart", native_id=listing.native_id, product_id=product.product_id, kind=product.kind,
-                        store_id=sid, store_name=f"Walmart {s.get('name') or sid}", address=str(s.get("address") or ""),
-                        distance_miles=dist, channel="pickup", observed_at=now, product_url=listing.url)
-            if info is None:
-                observations.append(Observation(status="out_of_stock", confidence="unknown", price=None, **base))
-                continue
-            seller = "first_party" if str(info.get("seller_type") or "").upper() == "INTERNAL" and not info.get("is_marketplace_seller") else "marketplace"
-            f = info.get("fulfillment") or {}
-            identity = "verified" if identity_ok(listing, _name(info)) else "unverified"
-            if f.get("pickup") is True:
-                status, confidence, note = "in_stock", "high", ""
-            elif f.get("available_nearby") is True:
-                status, confidence, note = "unknown", "unknown", "Walmart says another nearby store has it; check the app"
-            elif f.get("pickup") is False:
-                status, confidence, note = "out_of_stock", "unknown", ""
-            else:
-                status, confidence, note = "unknown", "unknown", "no pickup answer"
-            if f.get("aisle"):
-                note = (note + "; " if note else "") + f"aisle {f['aisle']}"
-            observations.append(Observation(status=status, confidence=confidence, price=_price_of(info), seller=seller,
-                                            identity=identity, note=note, **base))
-    detail = f"{len(observations)} readings at {len(chosen)} store(s)" + "".join(f"; {p}" for p in problems)
-    return Result(observations, not problems, detail, client.credits_used)
-
-
 def barnes_noble(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Result:
     observations, problems = [], []
     for listing in registry.for_retailer("barnesandnoble"):
@@ -424,34 +358,48 @@ def ace(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Result:
     return Result(observations, not problems, detail, client.credits_used)
 
 
-SEARCHES = (("target", "/api/v1/target/search", {"keyword": "pokemon 30th celebration"}),
-            ("walmart", "/api/v1/walmart/search", {"query": "pokemon 30th celebration"}),
-            ("barnesandnoble", "/api/v1/barnesandnoble/search", {"query": "pokemon 30th celebration"}),
-            ("ace", "/api/v1/acehardware/search", {"query": "pokemon 30th celebration"}))
+SEARCHES = (("target", "/api/v1/target/search", {"keyword": "pokemon elite trainer box", "count": 28}),
+            ("target", "/api/v1/target/search", {"keyword": "pokemon 30th celebration", "count": 28}),
+            ("walmart", "/api/v1/walmart/search", {"query": "pokemon elite trainer box", "delivery_zip": "{zip}",
+                                                   "store_id": "4321", "fulfillment_type": "in_store"}),
+            ("dollargeneral", "/api/v1/dollargeneral/search", {"query": "pokemon elite trainer box", "store_id": "3144"}),
+            ("costco", "/api/v1/costco/search", {"query": "pokemon", "warehouse_id": "{costco}", "in_warehouse": False,
+                                                 "page_size": 120}),
+            ("cvs", "/api/v1/cvs/search", {"query": "pokemon elite trainer box", "store_id": "10077", "limit": 48}))
 
 
-def discover(client: Scavio, zipcode: str) -> list[str]:
-    """One-off: list every '30th Celebration' product each retailer's own search returns (ids, names, prices,
-    sellers) so new IDs can be added to the registry by hand after checking. About 6 credits."""
+def discover(client: Scavio, zipcode: str, costco_warehouse: str = "") -> list[str]:
+    """One-off: list the Pokemon products each paid retailer's own search returns (ids, names, prices, sellers) and
+    each reply's field names, so search-based collectors can be checked. About 9 credits."""
+    from ..core import classify
     lines = []
+    try:
+        whs = _first(client.call("/api/v1/costco/warehouses", {"zip": zipcode, "limit": 3}), "warehouses", "results") or []
+        for w in whs:
+            lines.append(f"costco-warehouse\t{_first(w, 'warehouse_id', 'id')}\t{w.get('distance_miles')} mi\t{_name(w)}\t{w.get('address')}")
+        costco_warehouse = costco_warehouse or str(_first(whs[0], "warehouse_id", "id")) if whs else costco_warehouse
+    except (SourceError, IndexError) as exc:
+        lines.append(f"costco warehouses: {exc}")
     for retailer, path, body in SEARCHES:
+        body = {k: (v.replace("{zip}", zipcode).replace("{costco}", costco_warehouse) if isinstance(v, str) else v)
+                for k, v in body.items()}
         try:
             data = client.call(path, body)
         except SourceError as exc:
             lines.append(f"{retailer}: search failed ({exc})")
             continue
-        rows = _first(data, "products", "items", "results") or []
-        for r in rows if isinstance(rows, list) else []:
-            name = _name(r)
-            if "30th" not in name.lower():
+        rows = _first(data, "products", "items", "results", "organic_results") or []
+        rows = rows if isinstance(rows, list) else []
+        lines.append(f"{retailer}-fields\treply: {', '.join(sorted(data))}\trow: {', '.join(sorted(rows[0])) if rows and isinstance(rows[0], dict) else '-'}")
+        for r in rows:
+            if not isinstance(r, dict):
                 continue
-            ident = _first(r, "tcin", "product_id", "us_item_id", "item_id", "ean", "product_code", "id")
+            name = _name(r)
+            if "pok" not in name.lower():
+                continue
+            ident = _first(r, "tcin", "us_item_id", "product_id", "item_id", "item_number", "sku_id", "upc", "id")
             seller = _first(r, "seller_name", "seller_type", "seller")
-            lines.append(f"{retailer}\t{ident}\t{_price_of(r)}\t{seller or ''}\t{name}")
-    try:
-        stores = client.call("/api/v1/walmart/stores", {"zipcode": zipcode}).get("stores") or []
-        lines += [f"walmart-store\t{s.get('store_id')}\t{s.get('distance_miles')} mi\t{s.get('type')}\t{s.get('address')}"
-                  for s in stores[:8]]
-    except SourceError as exc:
-        lines.append(f"walmart stores: {exc}")
+            stock = {k: r[k] for k in r if any(t in k for t in ("stock", "quantity", "units", "in_store", "pickup", "warehouse", "availab"))}
+            hit = classify(name)
+            lines.append(f"{retailer}\t{ident}\t{_price_of(r)}\t{seller or ''}\t{hit[1] if hit else '-'}\t{name}\t{json.dumps(stock, default=str)[:300]}")
     return lines

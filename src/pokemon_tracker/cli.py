@@ -29,9 +29,15 @@ STATUS_TITLE = "\U0001F4CB Tracker status"
 
 
 RETAILER_LABELS = {"target": "Target", "walmart": "Walmart", "dollargeneral": "Dollar General",
-                   "barnesandnoble": "Barnes & Noble", "ace": "Ace Hardware"}
-PAID_SOURCES = {"target": "target", "walmart": "walmart", "dollargeneral": "dollar_general",
-                "barnesandnoble": "barnes_noble", "ace": "ace"}
+                   "costco": "Costco", "cvs": "CVS", "barnesandnoble": "Barnes & Noble", "ace": "Ace Hardware"}
+# retailer -> (module, function). Search-based collectors (Walmart, Costco, CVS) also report the stores they searched.
+PAID_SOURCES = {"target": ("scavio_search", "target_any"), "walmart": ("scavio_search", "walmart"),
+                "dollargeneral": ("scavio_search", "dollar_general_any"), "costco": ("scavio_search", "costco"),
+                "cvs": ("scavio_search", "cvs"), "barnesandnoble": ("scavio", "barnes_noble"), "ace": ("scavio", "ace")}
+
+
+def _pname(o, names) -> str:
+    return o.product_name or names.get(o.product_id, o.product_id)
 
 
 def _paid_retailers(cfg) -> list[str]:
@@ -58,8 +64,10 @@ def _sources(cfg, registry, now, paid=False, budget=0):
         return
     from .collectors import scavio
     client = scavio.Scavio(skey, budget=budget)
+    from .collectors import scavio_search
+    modules = {"scavio": scavio, "scavio_search": scavio_search}
     for name in _paid_retailers(cfg):
-        fn = getattr(scavio, PAID_SOURCES[name])
+        fn = getattr(modules[PAID_SOURCES[name][0]], PAID_SOURCES[name][1])
         try:
             result = fn(client, registry, cfg, now)
         except scavio.OutOfCredits as exc:
@@ -67,6 +75,24 @@ def _sources(cfg, registry, now, paid=False, budget=0):
             continue
         yield name, result, result.detail.replace(skey, "***")
     _sources.scavio_client = client      # credits used / remaining, read by run()
+
+
+def _absent(ledger, observations, searched, now) -> list[Observation]:
+    """A search lists only what it found. An open alert at a store that was searched completely this run and no
+    longer shows the item counts as a miss ("not listed"), so search-based alerts still close."""
+    seen = {o.key for o in observations}
+    out = []
+    for key, entry in ledger.items():
+        if entry.state != "open" or key in seen:
+            continue
+        retailer, _, rest = key.partition("-")
+        store, _, native = rest.partition("-")
+        if store in searched.get(retailer, set()):
+            out.append(Observation(retailer=retailer, native_id=native, product_id="", kind="ETB", store_id=store,
+                                   store_name=f"{RETAILER_LABELS.get(retailer, retailer)} store {store}", address="",
+                                   distance_miles=None, channel="shelf", status="not_listed", confidence="unknown",
+                                   price=None, observed_at=now, product_url=""))
+    return out
 
 
 def paid_slot_due(cfg: dict, state: dict, now: datetime) -> str | None:
@@ -116,12 +142,15 @@ def run(dry_run: bool = False, now: datetime | None = None, paid_now: bool = Fal
     _sources.scavio_client = None
     observations: list[Observation] = []
     health: dict[str, dict] = {}
+    searched: dict[str, set] = {}
     for name, result, detail in _sources(cfg, registry, now, paid=bool(slot), budget=budget):
         if result is None:
             health[name] = {"state": "not_configured", "detail": detail}
             continue
         health[name] = {"state": "ok" if result.ok else "failed", "detail": detail, "requests": result.requests}
         observations.extend(result.observations)
+        if getattr(result, "searched", None):
+            searched[name] = set(result.searched)
     client = getattr(_sources, "scavio_client", None)
     if client is not None:
         paid["used"] = paid.get("used", 0) + client.credits_used
@@ -144,6 +173,7 @@ def run(dry_run: bool = False, now: datetime | None = None, paid_now: bool = Fal
 
     ntfy = Ntfy()
     ledger = parse_ledger([i for i in issues if any(l["name"] == LABELS["stock"][0] for l in i.get("labels", []))])
+    observations += _absent(ledger, observations, searched, now)
     events = decide(observations, ledger, cfg)
     pushes_failed = 0
 
@@ -163,7 +193,7 @@ def run(dry_run: bool = False, now: datetime | None = None, paid_now: bool = Fal
     counts: dict[str, int] = {}
     for e in events:
         o = e.observation
-        name = names.get(o.product_id, o.product_id)
+        name = _pname(o, names)
         counts[e.kind] = counts.get(e.kind, 0) + 1
         if e.kind == "new":
             number = gh.create_issue(title(o, name), body(o, name, cfg, user), [LABELS["stock"][0]], [user] if user else None)
@@ -232,7 +262,7 @@ def _summary(observations, health, cfg, names, paid) -> str:
             mark = "QUALIFIES" if ok else "lead"
             qty = "" if o.quantity is None else f" x{o.quantity}"
             extra = "" if ok else f" ({o.note or '; '.join(why)})"
-            out.append(f"{label} {mark}: {names.get(o.product_id, o.product_id)}{qty} ${o.price} - "
+            out.append(f"{label} {mark}: {_pname(o, names)}{qty} ${o.price} - "
                        f"{o.address or o.store_name} ({'distance unknown' if o.distance_miles is None else f'{o.distance_miles:.0f} mi'}){extra}")
     out.append(f"Credits this month: {paid.get('used', 0)} of {cfg['paid_checks']['monthly_credit_cap']}"
                + ("" if paid.get("remaining") is None else f"; {paid['remaining']} left on the account"))
@@ -318,7 +348,9 @@ def discover() -> int:
         return 1
     from .collectors import scavio
     client = scavio.Scavio(key, budget=20)
-    for line in scavio.discover(client, settings()["postal_code"]):
+    cfg = settings()
+    wh = ((cfg.get("costco") or {}).get("warehouses") or [{}])[0].get("id", "")
+    for line in scavio.discover(client, cfg["postal_code"], str(wh)):
         print(line.replace(key, "***"))
     print(json.dumps({"credits_used": client.credits_used, "credits_remaining": client.credits_remaining}))
     return 0
@@ -334,7 +366,7 @@ def main() -> None:
     rp = sub.add_parser("replay", help="evaluate saved observations (JSON lines)")
     rp.add_argument("path")
     sub.add_parser("registry-validate")
-    sub.add_parser("discover", help="search each paid retailer for 30th Celebration products (uses ~7 credits)")
+    sub.add_parser("discover", help="search each paid retailer for Pokemon products and print their IDs and reply fields (~9 credits)")
     a = p.parse_args()
     try:
         if a.command == "run":

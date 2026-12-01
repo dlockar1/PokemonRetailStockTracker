@@ -47,6 +47,12 @@ def routes(etb_price=69.99, etb_stores=(101,), upc_price=249.99, upc_stores=(), 
         "/products/6685563.json": catalog(6685563, "Pokemon TCG: 30th Celebration Ultra Premium Collection - Day or Night", upc_price),
         "/products/6685563/stores.json": {"ispuEligible": True, "stores": [
             {"storeID": str(s), "name": "x", "lowStock": False} for s in upc_stores]},
+        "/products(search=pokemon&search=elite&search=trainer&search=box)": {"products": [
+            {"sku": 7000001, "name": "Pokemon Trading Card Game: Mega Evolution Perfect Order Elite Trainer Box"},
+            {"sku": 7000002, "name": "Pokemon Elite Trainer Box Card Sleeves"},
+            {"sku": 6685559, "name": "Pokemon Trading Card Game: 30th Celebration Elite Trainer Box"}]},
+        "/products/7000001.json": catalog(7000001, "Pokemon Trading Card Game: Mega Evolution Perfect Order Elite Trainer Box", 54.99),
+        "/products/7000001/stores.json": {"ispuEligible": True, "stores": []},
         "/products/6685573.json": catalog(6685573, "Pokemon TCG: 30th Celebration Booster Bundle", 26.99),
         "/products/6685573/stores.json": {"ispuEligible": True, "stores": []},
     }

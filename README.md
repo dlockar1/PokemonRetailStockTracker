@@ -7,6 +7,7 @@ miles of the ZIP 67205 (Wichita, KS) centroid**, at or under your price limits:
 |---|--:|
 | Elite Trainer Box | $100 |
 | ETB bundle | $150 |
+| Elite Trainer Box, any other set | $100 |
 | Ultra-Premium Collection (Day, Night or either) | $250 |
 | Booster Bundle | $35 |
 
@@ -16,17 +17,19 @@ No purchasing, no checkout automation and no getting around purchase limits. Onl
 
 | Store | How it's checked | Products | State |
 |---|---|---|---|
-| **Best Buy** | Official developer API, free, every 15 minutes | ETB, UPC (Day or Night), Booster Bundle | Waiting on the **Best Buy API key** (`BESTBUY_API_KEY` secret) |
-| **Target** | Scavio, twice a day | ETB, UPC Day, UPC Night | Live. Target's search (Dec 1) showed no Booster Bundle sold by Target itself, only marketplace sellers |
-| **Walmart** | Scavio, twice a day, at the nearest Walmart | ETB, UPC (Walmart.com's own Day-or-Night listing, $224.97 on Dec 1), Booster Bundle | Live. Alerts only when Walmart itself (not a marketplace seller) offers store pickup; "another nearby store has it" is a lead |
-| **Dollar General** | Scavio, twice a day: a search at 67205 plus four around it (DG returns only 25 stores per search; ~46 are within 30 mi) | ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
+| **Best Buy** | Official developer API, free, every 15 minutes | Any set's ETB, 30th UPC, Booster Bundle | Waiting on the **Best Buy API key** (`BESTBUY_API_KEY` secret) |
+| **Target** | Scavio, twice a day, all Targets within 30 mi | Any set's ETB sold by Target itself, 30th UPC Day and Night | Live |
+| **Walmart** | Scavio, twice a day: in-store pickup search at 4 Supercenters (N Meridian, W 21st & Maize, W Kellogg, E Pawnee) | Any set's ETB, 30th UPC, Booster Bundle | Live. Only items Walmart lists for pickup at that store; outside sellers never alert |
+| **Dollar General** | Scavio, twice a day: the 30th ETB at all ~46 DGs within 30 mi; other ETBs DG carries at the nearest 25 | Any set's ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
+| **Costco** (Wichita) | Scavio, twice a day: search "pokemon", items in stock at the warehouse | Any set's ETB, 30th ETB + Booster Bundle ($150 limit) | Live. Costco gives a stock status, never a count |
+| **CVS** | Scavio, twice a day: the four standalone Wichita CVS stores | Any set's ETB | Live. CVS inside Target is pharmacy-only |
 | **Barnes & Noble** | Off (Dec 1): its pickup lookup says "not eligible" for every 30th Celebration EAN and its catalog finds no match, so it can't answer yet | ETB, UPC Day, UPC Night | Code kept; add `"barnesandnoble"` to `paid_checks.retailers` to turn it back on |
 | **Ace Hardware** | Off (Dec 1): 6 credits a check for one product, and Ace's zeros are ambiguous | ETB | Code kept; add `"ace"` to `paid_checks.retailers` in settings to turn it back on |
-| Dick's, Academy, GameStop, Costco, Amazon | none | | No permitted structured source: check these by hand |
+| Dick's, Academy, GameStop, Amazon | none | | No permitted structured source: check these by hand |
 
 The paid check runs once in the 10:00 to 10:50 AM CT window and once in the 2:30 to 3:20 PM window, ahead of your
-usual 10:30 and 3:00 trips. Cost per check (credits, before extras when stock shows): Target 3, Dollar General 5, Walmart 7:
-**about 15-16 per check, ~950 a month**. Hard cap: **1,100 credits a month**, and paid calls stop
+usual 10:30 and 3:00 trips. Cost per check (credits, estimated; more when stock shows): Target ~10, Dollar General ~10, Walmart 17, Costco 1-2,
+CVS 4: **about 40 per check, ~2,400 a month**. Hard cap: **1,100 credits a month**, and paid calls stop
 when the account has fewer than 25 left. A 2,500-credit pack ($25) lasts about two and a half months. After each
 check a summary push lists what's in stock, qualifying first, then leads to treat with care. Every store reading is
 also printed in the run's log.

@@ -73,6 +73,11 @@ class Registry:
     def for_retailer(self, retailer: str) -> list[RetailerProduct]:
         return [x for x in self.listings if x.retailer == retailer and x.identity_status != "unverified"]
 
+    def with_extra(self, extra: list[RetailerProduct]) -> "Registry":
+        """This registry plus listings found by a retailer's search (registered listings win)."""
+        have = {(x.retailer, x.native_id) for x in self.listings}
+        return Registry(self.products, self.listings + [x for x in extra if (x.retailer, x.native_id) not in have])
+
 
 def _rows(path: Path) -> list[dict]:
     with path.open(newline="", encoding="utf-8") as handle:
@@ -143,6 +148,7 @@ class Observation:
     reasons: tuple[str, ...] = field(default_factory=tuple)
     distance_source: str = "computed"      # computed (our haversine from coordinates) | provider (retailer/API's own)
     note: str = ""                          # e.g. why a reading is questionable; shown in summaries
+    product_name: str = ""                  # the retailer's own name, for products found by search (any-set ETBs)
 
     @property
     def key(self) -> str:
@@ -154,3 +160,41 @@ class Observation:
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Products found by a retailer's own search (any set's ETB, plus the 30th Celebration items) are classified from the
+# retailer's product name. Anything ambiguous is left out: multi-packs, cases, foreign-language, Pokemon Center
+# exclusives (not sold at retail), accessories.
+# ---------------------------------------------------------------------------------------------------------------
+
+_REJECT = ("case", "2 pack", "2pack", "two pack", "set of", "lot of", "bundle of", "x2", "x 2", "japanese", "chinese",
+           "korean", "thai", "indonesian", "pokemon center", "empty", "sleeve", "binder", "dice", "deck box", "storage",
+           "display only", "box only", "no cards", "opened", "digital code", "code card", "plush", "figure only")
+
+
+def _norm(name: str) -> str:
+    n = (name or "").lower().replace("é", "e")
+    n = re.sub(r"[^a-z0-9 ]+", " ", n)
+    return re.sub(r"\s+", " ", n).strip()
+
+
+def classify(name: str) -> tuple[str, str] | None:
+    """(product_id, kind) for a sealed product the tracker watches, from the retailer's name; None otherwise."""
+    n = f" {_norm(name)} "
+    if not re.search(r"\bpok(e|)mon\b|\bpokmon\b", n) or any(re.search(rf"\b{re.escape(r)}", n) for r in _REJECT):
+        return None
+    thirtieth = "30th" in n
+    if "elite trainer box" in n:
+        if "booster bundle" in n:
+            return ("pkmn-30th-etb-bundle", "ETB_BUNDLE") if thirtieth else None
+        return ("pkmn-30th-etb", "ETB") if thirtieth else ("pkmn-any-etb", "ETB")
+    if thirtieth and "ultra premium" in n:
+        if " day " in n and " night " not in n:
+            return "pkmn-30th-upc-day", "UPC"
+        if " night " in n and " day " not in n:
+            return "pkmn-30th-upc-night", "UPC"
+        return "pkmn-30th-upc-any", "UPC"
+    if thirtieth and "booster bundle" in n:
+        return "pkmn-30th-booster-bundle", "BOOSTER_BUNDLE"
+    return None

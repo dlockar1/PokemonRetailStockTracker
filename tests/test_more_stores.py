@@ -4,59 +4,11 @@ import urllib.error
 
 from conftest import NOW
 from pokemon_tracker import cli
-from pokemon_tracker.collectors.scavio import Scavio, ace, barnes_noble, discover, walmart
+from pokemon_tracker.collectors.scavio import Scavio, ace, barnes_noble, discover
 from pokemon_tracker.rules import assess
 from test_scavio import FakePost, envelope
 
 CENTER = (37.7622, -97.4280)
-
-
-def walmart_routes(seller="INTERNAL", pickup=True, nearby=False, missing=False, name=None):
-    def route(path, payload):
-        if path == "/api/v1/walmart/stores":
-            return envelope({"stores": [
-                {"store_id": "9001", "name": "Test West", "address": "1 Test Rd", "latitude": CENTER[0] + 0.02,
-                 "longitude": CENTER[1], "distance_miles": 1.4},
-                {"store_id": "9002", "name": "Test Far", "address": "2 Test Rd", "latitude": CENTER[0] + 2.0,
-                 "longitude": CENTER[1], "distance_miles": 140}]})
-        if path == "/api/v1/walmart/product":
-            assert payload["store_id"] == "9001" and payload["delivery_zip"] == "67205"
-            if missing:
-                return urllib.error.HTTPError("u", 404, "x", {}, None)
-            return envelope({"name": name or "Pokemon TCG 30th Celebration Elite Trainer Box", "price": 59.97,
-                             "seller_type": seller, "is_marketplace_seller": seller != "INTERNAL",
-                             "fulfillment": {"pickup": pickup, "available_nearby": nearby, "aisle": "T12"}}, used=2)
-        raise AssertionError(path)
-    return route
-
-
-def test_walmart_alerts_only_for_walmart_itself_with_store_pickup(cfg, registry):
-    client = Scavio("K", post=FakePost(walmart_routes()))
-    r = walmart(client, registry, cfg, NOW)
-    assert r.ok and client.credits_used == 1 + 2 * 3             # store list + one store-targeted call per item
-    o = next(o for o in r.observations if o.native_id == "20640569221")
-    assert o.store_id == "9001" and o.price == Decimal("59.97") and o.distance_miles < 2 and "aisle T12" in o.note
-    assert assess(o, cfg)[0]
-
-
-def test_walmart_marketplace_or_nearby_only_is_never_an_alert(cfg, registry):
-    etb = lambda r: next(o for o in r.observations if o.native_id == "20640569221")   # noqa: E731
-    o = etb(walmart(Scavio("K", post=FakePost(walmart_routes(seller="EXTERNAL"))), registry, cfg, NOW))
-    assert not assess(o, cfg)[0] and o.seller == "marketplace"
-    o = etb(walmart(Scavio("K", post=FakePost(walmart_routes(pickup=False, nearby=True))), registry, cfg, NOW))
-    assert o.status == "unknown" and "nearby" in o.note and not assess(o, cfg)[0]
-
-
-def test_walmart_upc_sold_by_walmart_under_250_alerts(cfg, registry):
-    r = walmart(Scavio("K", post=FakePost(walmart_routes(name="Pokemon TCG: 30th Celebration Ultra-Premium Collection-Day and Night"))),
-                registry, cfg, NOW)
-    o = next(o for o in r.observations if o.native_id == "20887353294")
-    assert o.kind == "UPC" and assess(o, cfg)[0]
-
-
-def test_walmart_404_means_this_store_does_not_carry_it(cfg, registry):
-    r = walmart(Scavio("K", post=FakePost(walmart_routes(missing=True))), registry, cfg, NOW)
-    assert r.ok and {o.status for o in r.observations} == {"out_of_stock"}
 
 
 def bn_routes(available_at=(), price=59.99, name="Pokemon TCG: 30th Celebration Elite Trainer Box"):
@@ -128,17 +80,20 @@ def test_booster_bundle_limit_is_35(cfg):
     assert not assess(obs(product_id="pkmn-30th-booster-bundle", kind="BOOSTER_BUNDLE", price=Decimal("35.01")), cfg)[0]
 
 
-def test_discover_lists_only_30th_celebration_rows():
+def test_discover_lists_pokemon_rows_and_reply_fields():
     def route(path, payload):
+        if path == "/api/v1/costco/warehouses":
+            return envelope({"warehouses": [{"warehouse_id": "1200", "name": "Wichita", "distance_miles": 3.1}]})
         if path == "/api/v1/target/search":
-            return envelope({"products": [{"tcin": "111", "title": "Pokemon 30th Celebration Booster Bundle", "price": 26.99},
-                                          {"tcin": "222", "title": "Pokemon Something Else", "price": 9.99}]})
-        if path == "/api/v1/walmart/stores":
-            return envelope({"stores": [{"store_id": "9001", "distance_miles": 1.4, "address": "1 Test Rd"}]})
-        return envelope({"items": []})
+            return envelope({"products": [{"tcin": "111", "title": "Pokemon TCG: Perfect Order Elite Trainer Box", "price": 49.99},
+                                          {"tcin": "222", "title": "Lego Something", "price": 9.99}]})
+        if path == "/api/v1/costco/search":
+            assert payload["warehouse_id"] == "1200"
+        return envelope({"products": []})
     lines = discover(Scavio("K", post=FakePost(route)), "67205")
-    assert lines[0].startswith("target\t111\t26.99") and not any("222" in x for x in lines)
-    assert any(x.startswith("walmart-store\t9001") for x in lines)
+    assert lines[0].startswith("costco-warehouse\t1200")
+    assert any(x.startswith("target\t111\t49.99\t\tETB") for x in lines) and not any("\t222\t" in x for x in lines)
+    assert any(x.startswith("target-fields") and "tcin" in x for x in lines)
 
 
 def test_digest_covers_the_paid_stores_turned_on(cfg):

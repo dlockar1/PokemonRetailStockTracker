@@ -56,7 +56,7 @@ def test_center_is_the_zip_centroid_not_a_home(cfg):
 def test_collect_uses_our_distance_and_reports_every_local_store(cfg, registry):
     fake = FakeBestBuy(routes(etb_stores=(101, 103), low=True))
     result = collect(BestBuy(KEY, get=fake, pause=0), registry, cfg, NOW)
-    assert result.ok and result.requests == 7
+    assert result.ok and result.requests == 10   # + ETB catalog search and one other-set ETB
     by = {(o.native_id, o.store_id): o for o in result.observations}
     assert set(s for _, s in by) == {"101", "102"}          # 103 is ~75 mi away; 104 has no coordinates
     assert by[("6685559", "101")].status == "limited" and by[("6685559", "101")].confidence == "high"

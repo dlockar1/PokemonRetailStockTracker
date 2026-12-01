@@ -26,14 +26,15 @@
     "retailers": [
       "target",
       "walmart",
-      "dollargeneral"
+      "dollargeneral",
+      "costco",
+      "cvs"
     ],
-    "retailers_note": "Ace off Dec 1, 2026 (Devon): 6 credits for one product, ambiguous zeros. Barnes & Noble off Dec 1: its pickup lookup answered eligible=false/available=false for every 30th Celebration EAN and its product lookup found no match (Nov 30 trial and Dec 1 run), so it can't tell us anything yet. Add \"ace\" or \"barnesandnoble\" back here to turn one on.",
+    "retailers_note": "Ace off Dec 1 (6 credits for one product, ambiguous zeros). Barnes & Noble off Dec 1 (answers not eligible for every 30th EAN; catalog finds no match). Add either back here to turn it on.",
     "monthly_credit_cap": 1100,
     "stop_below_remaining": 25,
-    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. Per pull before extras: Target 3, Dollar General 5 (center + 4 ring searches), Walmart 7 (store list + 2 per item x 3 items); about 15-16 credits, ~950 a month. Extras when stock shows: Target +1 per item, DG +1 per in-stock store. Run mode paid-now for an extra check."
+    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips. Estimated per pull: Target ~10 (search + 1 per TCIN), Dollar General ~10 (30th ETB ring 5 + search 1 + 1 per other ETB UPC), Walmart 17 (stores list + 4 stores x 2 searches x 2), Costco 1-2, CVS 4: about 40 a pull, ~2,400 a month. Run mode paid-now for an extra check."
   },
-  "walmart_stores_per_check": 1,
   "ace_anchor_store": "11482",
   "ace_anchor_note": "Ace store 11482 (8829 W Central Ave, Wichita; acehardware.com/store-details/11482): Ace has no ZIP search, so stock is read at this store and the 25 stores Ace lists as nearest to it",
   "dollargeneral_ring": {
@@ -41,5 +42,69 @@
     "miles_out": 18,
     "radius": 15,
     "note": "DG returns at most 25 stores per search; ~46 DGs are within 30 mi. Four extra searches (N, E, S, W, 18 mi out) fill in the outer ring: 1 credit each."
+  },
+  "any_etb": {
+    "enabled": true,
+    "dollargeneral_search_store": "3144",
+    "note": "Devon (Dec 1, 2026): watch any set's Elite Trainer Box at the ETB limit. Found by each retailer's own search and classified by name (multi-packs, cases, foreign-language, Pokemon Center and accessories are left out). Best Buy: free catalog search. Target: Target's own listings from its search, 1 credit per TCIN. Dollar General: ETB UPCs from DG's search at store 3144, then the nearest 25 DGs per UPC (1 credit each); the 30th ETB keeps the full 46-store ring."
+  },
+  "walmart": {
+    "stores": [
+      "4321",
+      "3283",
+      "1221",
+      "1099"
+    ],
+    "queries": [
+      "pokemon elite trainer box",
+      "pokemon 30th celebration"
+    ],
+    "note": "In-store pickup search at each store (2 credits per store per query). 4321 N Meridian (nearest), 3283 W 21st & Maize, 1221 W Kellogg, 1099 E Pawnee: the Supercenters in the Dec 1 handoff."
+  },
+  "costco": {
+    "warehouses": [
+      {
+        "id": "1200",
+        "name": "Wichita",
+        "address": "",
+        "distance_miles": null
+      }
+    ],
+    "queries": [
+      "pokemon"
+    ],
+    "note": "Search 'pokemon' at the warehouse, only items sold and in stock there (1 credit). Warehouse 1200 from the Nov 30 trial; distance and address filled from Costco's warehouse list when missing (1 credit)."
+  },
+  "cvs": {
+    "stores": [
+      {
+        "id": "10077",
+        "name": "W 13th St",
+        "address": "10405 W 13th St N, Wichita, KS",
+        "distance_miles": 3.7
+      },
+      {
+        "id": "10159",
+        "name": "W 21st St",
+        "address": "2014 W 21st St N, Wichita, KS",
+        "distance_miles": 4.4
+      },
+      {
+        "id": "10075",
+        "name": "E Central",
+        "address": "4808 E Central Ave, Wichita, KS",
+        "distance_miles": 9.9
+      },
+      {
+        "id": "10070",
+        "name": "E Harry",
+        "address": "3149 E Harry St, Wichita, KS",
+        "distance_miles": 10.7
+      }
+    ],
+    "queries": [
+      "pokemon elite trainer box"
+    ],
+    "note": "Wichita's four standalone CVS stores (store IDs from cvs.com store pages). CVS inside Target (17060-17062) are pharmacy-only. Distances approximate from addresses. 1 credit per store."
   }
 }

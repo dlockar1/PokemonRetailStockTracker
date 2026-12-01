@@ -25,6 +25,12 @@
 - Cost about 15-16 credits a check, ~950 a month; cap 1,100.
 - Not built (would need Devon's go-ahead): a drawing watcher (Target/Walmart online drawings), Costco, CVS, more Walmart stores, other sets' ETBs/UPCs.
 
+**Dec 1, 2026, 14:25 CT** (Devon): drawings stay in his ChatGPT task (not built here). Add **Costco, CVS and more than one Walmart**, and watch **any set's ETB** ($100).
+- Search-based collectors (`collectors/scavio_search.py`): one store's search returns every matching product with that store's stock, so new sets need no IDs. Names are classified (`core.classify`); multi-packs, cases, foreign-language, Pokemon Center exclusives and accessories are left out.
+- Walmart: in-store pickup search at 4 Supercenters, two searches each. Costco: warehouse search, in-stock items only. CVS: the four standalone Wichita stores. Target and DG: ETB IDs from their searches, then the usual stock checks. Best Buy: free catalog search.
+- A search lists only what it found, so an open alert at a fully searched store that no longer shows the item is a miss.
+- About 40 credits a check (~2,400 a month): needs Devon's budget decision.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**
