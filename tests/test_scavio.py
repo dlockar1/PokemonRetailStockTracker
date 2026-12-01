@@ -149,4 +149,4 @@ def test_summary_lists_qualifying_first_then_leads(cfg, registry):
     assert lines[0] == "Target: none in stock at 0 stores within 30 mi"
     assert lines[1].startswith("Dollar General QUALIFIES: 30th Celebration ETB x2 $50.00 - 1 A St")
     assert "lead" in lines[2] and "not sellable" in lines[2]
-    assert lines[-1] == "Credits this month: 14 of 1600"
+    assert lines[-1] == "Credits this month: 14 of 1000"

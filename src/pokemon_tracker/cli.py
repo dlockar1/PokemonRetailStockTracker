@@ -34,6 +34,12 @@ PAID_SOURCES = {"target": "target", "walmart": "walmart", "dollargeneral": "doll
                 "barnesandnoble": "barnes_noble", "ace": "ace"}
 
 
+def _paid_retailers(cfg) -> list[str]:
+    """The paid stores turned on in settings (paid_checks.retailers); all of them if the list is missing."""
+    chosen = (cfg.get("paid_checks") or {}).get("retailers")
+    return [r for r in PAID_SOURCES if chosen is None or r in chosen]
+
+
 def _sources(cfg, registry, now, paid=False, budget=0):
     """Yields (name, Result | None, detail). None = not configured or not due (never a failure)."""
     from .collectors.bestbuy import BestBuy, collect
@@ -47,12 +53,12 @@ def _sources(cfg, registry, now, paid=False, budget=0):
     if not paid:
         return
     if not skey:
-        for name in PAID_SOURCES:
+        for name in _paid_retailers(cfg):
             yield name, None, "not connected yet (no SCAVIO_API_KEY secret)"
         return
     from .collectors import scavio
     client = scavio.Scavio(skey, budget=budget)
-    for name in PAID_SOURCES:
+    for name in _paid_retailers(cfg):
         fn = getattr(scavio, PAID_SOURCES[name])
         try:
             result = fn(client, registry, cfg, now)
@@ -201,7 +207,7 @@ def _headline(observations, cfg, names) -> str:
 def _summary(observations, health, cfg, names, paid) -> str:
     """The twice-daily digest: per paid retailer, what's in stock (qualifying first), and leads to treat with care."""
     out = []
-    for retailer in PAID_SOURCES:
+    for retailer in _paid_retailers(cfg):
         h = health.get(retailer)
         if h is None:
             continue

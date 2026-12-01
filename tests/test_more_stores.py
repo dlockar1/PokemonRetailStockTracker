@@ -141,8 +141,11 @@ def test_discover_lists_only_30th_celebration_rows():
     assert any(x.startswith("walmart-store\t9001") for x in lines)
 
 
-def test_all_five_paid_stores_appear_in_the_digest(cfg):
+def test_digest_covers_the_paid_stores_turned_on(cfg):
     health = {name: {"state": "ok", "detail": "", "requests": 0} for name in cli.PAID_SOURCES}
     text = cli._summary([], health, cfg, {}, {"used": 25})
-    for label in ("Target", "Walmart", "Dollar General", "Barnes & Noble", "Ace Hardware"):
+    for label in ("Target", "Walmart", "Dollar General", "Barnes & Noble"):
         assert f"{label}: none in stock" in text
+    assert "Ace" not in text                                     # turned off in settings
+    text = cli._summary([], health, {**cfg, "paid_checks": {**cfg["paid_checks"], "retailers": None}}, {}, {"used": 25})
+    assert "Ace Hardware: none in stock" in text

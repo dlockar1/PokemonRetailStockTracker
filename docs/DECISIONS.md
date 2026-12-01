@@ -17,6 +17,8 @@
 
 **Dec 1, 2026, discover run** (6 credits): Walmart.com itself sells the UPC (Day or Night at random, item 20887353294, $224.97), added. Walmart's Booster Bundle (20638470762) and ETB pages had marketplace sellers only; kept, alert only if Walmart itself sells with pickup. Target showed no first-party Booster Bundle or extra listings. Barnes & Noble's search returned no Pokémon items, so its EANs (0 + UPC) stay unconfirmed until a paid run. Ace lists the ETB (9129952, $79.99) and the UPC (9133642, $279.99, over the $250 limit, so not watched); no Booster Bundle.
 
+**Dec 1, 2026, 11:17 CT** (Devon): turn **Ace off**, keep the rest. Ace cost 6 credits a check for the ETB alone (others 1-2 per product) and its zeros are ambiguous. Turned off through `paid_checks.retailers` in settings; the code stays. About 14 credits a check, ~850 a month; cap back to 1,000.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**
