@@ -28,6 +28,12 @@ STATUS_MARKER = re.compile(r"<!-- pkmn-status (\{.*?\}) -->", re.S)
 STATUS_TITLE = "\U0001F4CB Tracker status"
 
 
+RETAILER_LABELS = {"target": "Target", "walmart": "Walmart", "dollargeneral": "Dollar General",
+                   "barnesandnoble": "Barnes & Noble", "ace": "Ace Hardware"}
+PAID_SOURCES = {"target": "target", "walmart": "walmart", "dollargeneral": "dollar_general",
+                "barnesandnoble": "barnes_noble", "ace": "ace"}
+
+
 def _sources(cfg, registry, now, paid=False, budget=0):
     """Yields (name, Result | None, detail). None = not configured or not due (never a failure)."""
     from .collectors.bestbuy import BestBuy, collect
@@ -41,12 +47,13 @@ def _sources(cfg, registry, now, paid=False, budget=0):
     if not paid:
         return
     if not skey:
-        yield "target", None, "not connected yet (no SCAVIO_API_KEY secret)"
-        yield "dollargeneral", None, "not connected yet (no SCAVIO_API_KEY secret)"
+        for name in PAID_SOURCES:
+            yield name, None, "not connected yet (no SCAVIO_API_KEY secret)"
         return
     from .collectors import scavio
     client = scavio.Scavio(skey, budget=budget)
-    for name, fn in (("target", scavio.target), ("dollargeneral", scavio.dollar_general)):
+    for name in PAID_SOURCES:
+        fn = getattr(scavio, PAID_SOURCES[name])
         try:
             result = fn(client, registry, cfg, now)
         except scavio.OutOfCredits as exc:
@@ -116,12 +123,13 @@ def run(dry_run: bool = False, now: datetime | None = None, paid_now: bool = Fal
             paid["remaining"] = client.credits_remaining
 
     names = {p.product_id: p.name for p in registry.products.values()}
+    # One line per store reading (public store data only) so each source's parsing can be checked in the log.
+    for o in observations:
+        ok, why = assess(o, cfg)
+        print(f"{'ALERT' if ok else '     '} {o.key:40} {o.status:12} {o.confidence:8} ${o.price} "
+              f"{o.distance_miles} mi {o.channel} {o.seller} {'' if ok else '; '.join(why)}")
     if not live:
         events = decide(observations, {}, cfg)
-        for o in observations:
-            ok, why = assess(o, cfg)
-            print(f"{'ALERT' if ok else '     '} {o.key:36} {o.status:11} ${o.price} {o.distance_miles} mi "
-                  f"{'' if ok else '; '.join(why)}")
         print(json.dumps({"dry_run": True, "paid_slot": slot, "sources": health,
                           "would_alert": sum(e.kind == "new" for e in events),
                           "credits_used": None if client is None else client.credits_used}))
@@ -193,17 +201,18 @@ def _headline(observations, cfg, names) -> str:
 def _summary(observations, health, cfg, names, paid) -> str:
     """The twice-daily digest: per paid retailer, what's in stock (qualifying first), and leads to treat with care."""
     out = []
-    for retailer in ("target", "dollargeneral"):
+    for retailer in PAID_SOURCES:
         h = health.get(retailer)
         if h is None:
             continue
-        label = {"target": "Target", "dollargeneral": "Dollar General"}[retailer]
+        label = RETAILER_LABELS[retailer]
         if h["state"] != "ok":
             out.append(f"{label}: {h['state'].replace('_', ' ')} ({h['detail'][:100]})")
             if h["state"] == "not_configured":
                 continue
-        rows = [o for o in observations if o.retailer == retailer and o.status in ("in_stock", "limited")
-                and o.distance_miles is not None and o.distance_miles <= cfg["radius_miles"]]
+        rows = [o for o in observations if o.retailer == retailer and (
+                (o.status in ("in_stock", "limited") and (o.distance_miles is None or o.distance_miles <= cfg["radius_miles"]))
+                or "nearby" in o.note)]
         mine = [o for o in observations if o.retailer == retailer]
         checked = len({o.store_id for o in mine})
         unclear = len({o.store_id for o in mine if o.status == "unknown"})
@@ -211,13 +220,13 @@ def _summary(observations, health, cfg, names, paid) -> str:
             out.append(f"{label}: none in stock at {checked} stores within {cfg['radius_miles']} mi"
                        + (f" ({unclear} unclear readings)" if unclear else ""))
             continue
-        for o in sorted(rows, key=lambda o: (not assess(o, cfg)[0], o.distance_miles)):
+        for o in sorted(rows, key=lambda o: (not assess(o, cfg)[0], o.distance_miles if o.distance_miles is not None else 999)):
             ok, why = assess(o, cfg)
             mark = "QUALIFIES" if ok else "lead"
             qty = "" if o.quantity is None else f" x{o.quantity}"
             extra = "" if ok else f" ({o.note or '; '.join(why)})"
             out.append(f"{label} {mark}: {names.get(o.product_id, o.product_id)}{qty} ${o.price} - "
-                       f"{o.address or o.store_name} ({o.distance_miles:.0f} mi){extra}")
+                       f"{o.address or o.store_name} ({'distance unknown' if o.distance_miles is None else f'{o.distance_miles:.0f} mi'}){extra}")
     out.append(f"Credits this month: {paid.get('used', 0)} of {cfg['paid_checks']['monthly_credit_cap']}"
                + ("" if paid.get("remaining") is None else f"; {paid['remaining']} left on the account"))
     return "\n".join(out)
@@ -294,6 +303,20 @@ def replay(path: str) -> int:
     return 0
 
 
+def discover() -> int:
+    """List the '30th Celebration' products each retailer's own search returns, to find new IDs (~7 credits)."""
+    key = os.environ.get("SCAVIO_API_KEY", "").strip()
+    if not key:
+        print("::error::No SCAVIO_API_KEY secret")
+        return 1
+    from .collectors import scavio
+    client = scavio.Scavio(key, budget=20)
+    for line in scavio.discover(client, settings()["postal_code"]):
+        print(line.replace(key, "***"))
+    print(json.dumps({"credits_used": client.credits_used, "credits_remaining": client.credits_remaining}))
+    return 0
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="pokemon-tracker")
     sub = p.add_subparsers(dest="command", required=True)
@@ -304,12 +327,15 @@ def main() -> None:
     rp = sub.add_parser("replay", help="evaluate saved observations (JSON lines)")
     rp.add_argument("path")
     sub.add_parser("registry-validate")
+    sub.add_parser("discover", help="search each paid retailer for 30th Celebration products (uses ~7 credits)")
     a = p.parse_args()
     try:
         if a.command == "run":
             sys.exit(run(a.dry_run, paid_now=a.paid_now))
         elif a.command == "test-alert":
             sys.exit(test_alert())
+        elif a.command == "discover":
+            sys.exit(discover())
         elif a.command == "replay":
             sys.exit(replay(a.path))
         else:

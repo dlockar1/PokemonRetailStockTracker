@@ -47,6 +47,8 @@ def routes(etb_price=69.99, etb_stores=(101,), upc_price=249.99, upc_stores=(), 
         "/products/6685563.json": catalog(6685563, "Pokemon TCG: 30th Celebration Ultra Premium Collection - Day or Night", upc_price),
         "/products/6685563/stores.json": {"ispuEligible": True, "stores": [
             {"storeID": str(s), "name": "x", "lowStock": False} for s in upc_stores]},
+        "/products/6685573.json": catalog(6685573, "Pokemon TCG: 30th Celebration Booster Bundle", 26.99),
+        "/products/6685573/stores.json": {"ispuEligible": True, "stores": []},
     }
 
 

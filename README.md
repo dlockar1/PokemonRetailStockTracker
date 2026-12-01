@@ -8,19 +8,31 @@ miles of the ZIP 67205 (Wichita, KS) centroid**, at or under your price limits:
 | Elite Trainer Box | $100 |
 | ETB bundle | $150 |
 | Ultra-Premium Collection (Day, Night or either) | $250 |
+| Booster Bundle | $35 |
 
 No purchasing, no checkout automation and no getting around purchase limits. Only official or permitted sources.
 
-## Status (v0.2, Dec 1, 2026)
+## Status (v0.3, Dec 1, 2026)
 
-| Works now | Waiting on |
-|---|---|
-| Core engine: exact-product checks, price limits to the cent, 30-mile radius by our own distance math, duplicate suppression, restock detection | **Best Buy API key**, from developer.bestbuy.com, saved as the `BESTBUY_API_KEY` secret. Until it's there, the tracker runs and reports "not connected". |
-| **Best Buy** collector (official developer API): ETB SKU 6685559 and Day/Night UPC SKU 6685563 at every Best Buy within 30 miles | **Scavio key** (`SCAVIO_API_KEY` secret, with credits bought) for the twice-daily Target and Dollar General check |
-| **Target and Dollar General via Scavio (paid), twice a day**: once in the 10:00 to 10:50 AM CT window and once in the 2:30 to 3:20 PM window, ahead of your usual 10:30 and 3:00 trips. About 8 credits per check, ~500 a month, with a hard cap of 1,000 credits a month. A summary push after each check says what's in stock, qualifying first, then leads to treat with care. | Ace and Costco: stock answers are still ambiguous (handoff); Walmart: first-party local stock not established; Amazon: no free real-time source |
-| Phone push via **ntfy** (secret `NTFY_TOPIC`), plus a GitHub issue per alert as the record | |
-| "Tracker status" issue: source health, last run, open alerts; a push when a source fails 3 runs in a row and when it recovers; a short morning check-in | |
-| Runs every 15 minutes on GitHub Actions (best effort; GitHub sometimes starts schedules late) | |
+| Store | How it's checked | Products | State |
+|---|---|---|---|
+| **Best Buy** | Official developer API, free, every 15 minutes | ETB, UPC (Day or Night), Booster Bundle | Waiting on the **Best Buy API key** (`BESTBUY_API_KEY` secret) |
+| **Target** | Scavio, twice a day | ETB, UPC Day, UPC Night | Live. Booster Bundle TCIN: run **discover** |
+| **Walmart** | Scavio, twice a day, at the nearest Walmart | ETB | Live. Alerts only when Walmart itself (not a marketplace seller) offers store pickup; "another nearby store has it" is a lead. Booster Bundle and UPC IDs: run **discover** |
+| **Dollar General** | Scavio, twice a day, every DG within 30 mi | ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
+| **Barnes & Noble** | Scavio, twice a day, stores near 67205 | ETB, UPC Day, UPC Night | Live. B&N gives a pickup flag, not a count, so a hit is "probable" and the title is checked first |
+| **Ace Hardware** | Scavio, twice a day, units on hand at Ace 11482 (W Central, Wichita) and the 25 Ace stores nearest it | ETB | Live. Ace answers 0 for an item a store doesn't know, so a zero is only a miss |
+| Dick's, Academy, GameStop, Costco, Amazon | none | | No permitted structured source: check these by hand |
+
+The paid check runs once in the 10:00 to 10:50 AM CT window and once in the 2:30 to 3:20 PM window, ahead of your
+usual 10:30 and 3:00 trips. It uses **about 25 credits per check, ~1,500 a month** (a bit more on days stock shows,
+because the tracker then also looks up price and title). Hard cap: **1,600 credits a month**, and paid calls stop
+when the account has fewer than 25 left. A 2,500-credit pack ($25) lasts about seven weeks at this rate. After each
+check a summary push lists what's in stock, qualifying first, then leads to treat with care. Every store reading is
+also printed in the run's log.
+
+Phone push via **ntfy** (secret `NTFY_TOPIC`), plus a GitHub issue per alert as the record. The "Tracker status" issue
+shows source health, credits, last run and open alerts. Runs every 15 minutes on GitHub Actions (best effort).
 
 Keep your other alerts (the ChatGPT tasks) running alongside this through December.
 
@@ -45,7 +57,10 @@ Keep your other alerts (the ChatGPT tasks) running alongside this through Decemb
    - `SCAVIO_API_KEY`: your Scavio key, after buying credits (the smallest pack is 2,500 credits for $25)
 3. Actions → **Stock check** → *Run workflow* → mode **test-alert**: a test push should reach your phone.
 4. After a key is saved, run mode **dry-run** once to see what it reads, then leave the schedule running. Mode **paid-now** runs an
-   extra Target/Dollar General check whenever you want one (about 8 credits).
+   extra paid check whenever you want one (about 25 credits).
+5. Mode **discover** searches Target, Walmart, Barnes & Noble and Ace for "30th Celebration" products and prints their
+   IDs, prices and sellers in the run log (about 7 credits). New IDs are added to `registry/retailer_products.csv`
+   only after checking them.
 
 ## Layout
 
@@ -56,7 +71,7 @@ registry/retailer_products.csv retailer IDs; only "provisional"/"verified" rows 
                               catalog name must contain the listed phrases every run
 src/pokemon_tracker/          core, rules (what may alert / what changed), notify (ntfy + issues), cli
 src/pokemon_tracker/collectors/bestbuy.py   Best Buy official API (free, every run)
-src/pokemon_tracker/collectors/scavio.py    Target + Dollar General through Scavio (paid, twice a day)
+src/pokemon_tracker/collectors/scavio.py    Target, Walmart, Dollar General, Barnes & Noble, Ace through Scavio (paid, twice a day)
 scripts/bestbuy_probe.py      one-shot manual probe from the trial (ZIP updated to 67205)
 docs/PROJECT_HANDOFF.md       the full plan; docs/DECISIONS.md records owner decisions
 ```

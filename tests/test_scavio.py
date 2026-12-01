@@ -54,7 +54,7 @@ def test_target_reads_stock_quantity_and_price(cfg, registry):
                                                    target_store("9999", "in_stock", 2, pickup=False, in_store=False, ship=True)]}))
     client = Scavio("k", post=post)
     r = target(client, registry, cfg, NOW)
-    assert r.ok and client.credits_used == 6                # 3 TCINs x (product + availability)
+    assert r.ok and client.credits_used == 4                # 3 availability calls + a product call only where stock shows
     etb = {o.store_id: o for o in r.observations if o.native_id == "1010892076"}
     assert etb["1945"].status == "in_stock" and etb["1945"].quantity == 4 and etb["1945"].confidence == "high"
     assert etb["1945"].distance_source == "provider" and assess(etb["1945"], cfg)[0]
@@ -149,4 +149,4 @@ def test_summary_lists_qualifying_first_then_leads(cfg, registry):
     assert lines[0] == "Target: none in stock at 0 stores within 30 mi"
     assert lines[1].startswith("Dollar General QUALIFIES: 30th Celebration ETB x2 $50.00 - 1 A St")
     assert "lead" in lines[2] and "not sellable" in lines[2]
-    assert lines[-1] == "Credits this month: 14 of 1000"
+    assert lines[-1] == "Credits this month: 14 of 1600"

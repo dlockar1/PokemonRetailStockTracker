@@ -56,7 +56,7 @@ def test_center_is_the_zip_centroid_not_a_home(cfg):
 def test_collect_uses_our_distance_and_reports_every_local_store(cfg, registry):
     fake = FakeBestBuy(routes(etb_stores=(101, 103), low=True))
     result = collect(BestBuy(KEY, get=fake, pause=0), registry, cfg, NOW)
-    assert result.ok and result.requests == 5
+    assert result.ok and result.requests == 7
     by = {(o.native_id, o.store_id): o for o in result.observations}
     assert set(s for _, s in by) == {"101", "102"}          # 103 is ~75 mi away; 104 has no coordinates
     assert by[("6685559", "101")].status == "limited" and by[("6685559", "101")].confidence == "high"
@@ -71,7 +71,7 @@ def test_a_failed_product_is_unknown_not_out_of_stock(cfg, registry):
     r["/products/6685563/stores.json"] = urllib.error.HTTPError("u?apiKey=TESTKEY123", 503, "x", {}, None)
     result = collect(BestBuy(KEY, get=FakeBestBuy(r), pause=0), registry, cfg, NOW)
     assert not result.ok and "HTTP 503" in result.detail and KEY not in result.detail
-    assert {o.native_id for o in result.observations} == {"6685559"}   # nothing at all for the failed UPC
+    assert "6685563" not in {o.native_id for o in result.observations}   # nothing at all for the failed UPC
 
 
 def test_wrong_catalog_name_never_alerts(cfg, registry):

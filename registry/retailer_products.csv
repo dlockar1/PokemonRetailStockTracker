@@ -6,5 +6,9 @@ target,1012850570,pkmn-30th-upc-day,https://www.target.com/p/-/A-1012850570,veri
 target,1012850572,pkmn-30th-upc-night,https://www.target.com/p/-/A-1012850572,provisional,30th Celebration|Night,Night identity not confirmed: checked only when Target's own product name says Night
 dollargeneral,196214158801,pkmn-30th-etb,https://www.dollargeneral.com/p/pokemon-trading-card-game-30th-celebration-elite-trainer-box/196214158801,verified,30th Celebration|Elite Trainer Box,Looked up by UPC (DG SKU 44434201); $50 in Nov 30 raw product responses (213636 / 214217)
 costco,2007496,pkmn-30th-etb-bundle,,unverified,,Warehouse 1200 price $57.49; stock semantics unresolved (no collector yet)
-ace,9129952,pkmn-30th-etb,,unverified,,Prior listing $79.99; zero may mean unrecognised (no collector yet)
-walmart,20640569221,pkmn-30th-etb,https://www.walmart.com/ip/20640569221,unverified,,Marketplace offer only in trial; first-party not established (no collector yet)
+ace,9129952,pkmn-30th-etb,https://www.acehardware.com/departments/9129952,provisional,30th Celebration|Elite Trainer Box,Prior listing $79.99; Ace's name is checked before any alert; a zero at a store is only a miss (Ace answers 0 for unknown items)
+walmart,20640569221,pkmn-30th-etb,https://www.walmart.com/ip/20640569221,provisional,30th Celebration|Elite Trainer Box,Marketplace offer only in the Nov 30 trial: alerts only if Walmart itself (seller INTERNAL) offers store pickup
+bestbuy,6685573,pkmn-30th-booster-bundle,https://www.bestbuy.com/site/6685573.p?skuId=6685573,provisional,30th Celebration|Booster Bundle,Best Buy SKU found Dec 1 2026; the collector confirms the catalog name every run
+barnesandnoble,0196214158801,pkmn-30th-etb,https://www.barnesandnoble.com/s/0196214158801,provisional,30th Celebration|Elite Trainer Box,EAN = 0 + UPC (B&N accepted this form for the UPC Day in the trial); name checked when a store shows it
+barnesandnoble,0196214158702,pkmn-30th-upc-day,https://www.barnesandnoble.com/s/0196214158702,provisional,30th Celebration|Ultra,Barnes & Noble accepted EAN 0196214158702 in the trial
+barnesandnoble,0196214158719,pkmn-30th-upc-night,https://www.barnesandnoble.com/s/0196214158719,provisional,30th Celebration|Ultra,EAN = 0 + UPC; Night UPC from prior research

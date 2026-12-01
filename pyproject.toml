@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pokemon-retail-stock-tracker"
-version = "0.2.0"
+version = "0.3.0"
 description = "Stock alerts for sealed Pokemon 30th Celebration products near Wichita, KS (official sources only; no purchasing)"
 requires-python = ">=3.11"
 dependencies = ["tzdata"]

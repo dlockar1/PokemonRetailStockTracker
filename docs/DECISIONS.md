@@ -8,6 +8,13 @@
 
 **Dec 1, 2026, later** (Devon): add **Scavio**, but only **two pulls a day**, timed for his usual trips around **10:30 AM and 3:00 PM**. Implemented as two windows (10:00 to 10:50 and 2:30 to 3:20 CT), each pulled once by the first 15-minute run inside it, plus a summary push. Target (ETB, Day UPC, Night UPC once its name confirms "Night") and Dollar General (ETB by UPC; one store-list call covers the area). Ace and Costco are left out until their stock answers are understood. Walmart is left out because first-party local stock isn't established and per-store calls are costly. Hard cap: 1,000 credits a month (about 500 expected), and paid calls stop when the account has fewer than 25 left.
 
+**Dec 1, 2026, evening** (Devon): watch the **Booster Bundle** too (limit **$35**), and add **Walmart, Barnes & Noble and Ace Hardware** to the paid check. Contracts come from the Scavio SDK spec (scavio 0.116.0), not guesses:
+- Walmart: the nearest Walmart from `/walmart/stores`, then `/walmart/product` with `store_id` + `delivery_zip` (2 credits). Alert only for seller_type INTERNAL with `fulfillment.pickup`; `available_nearby` is a lead; a 404 means that store doesn't carry it.
+- Barnes & Noble: `/barnesandnoble/store-availability` by EAN (0 + UPC) near 67205. `available` is a pickup flag, not a count, so a hit is "probable"; the title and price are fetched (1 credit) only when a store shows it.
+- Ace: no ZIP search, so `/acehardware/store-stock` at anchor store 11482 with `nearby` (6 credits) gives units at that store and the 25 Ace lists as nearest. The top 3 stores with units are located and priced (3 credits each). A zero is only a miss because Ace answers 0 for unknown items.
+- Target now looks up name and price only when some store shows stock (saves ~3 credits a check).
+- Cap raised to 1,600 credits a month (about 1,500 expected). Dick's, Academy and GameStop have no Scavio endpoint and stay manual.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**

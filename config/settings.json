@@ -10,7 +10,8 @@
   "max_price": {
     "ETB": 100,
     "ETB_BUNDLE": 150,
-    "UPC": 250
+    "UPC": 250,
+    "BOOSTER_BUNDLE": 35
   },
   "gone_after_misses": 2,
   "source_down_after_failures": 3,
@@ -22,8 +23,11 @@
       "14:30"
     ],
     "window_minutes": 50,
-    "monthly_credit_cap": 1000,
+    "monthly_credit_cap": 1600,
     "stop_below_remaining": 25,
-    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. Run mode paid-now for an extra check."
-  }
+    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. About 25 credits a pull (Target ~4, Walmart ~5, Dollar General ~2, Barnes & Noble ~4, Ace ~6; more when stock shows), about 1,500 a month. Run mode paid-now for an extra check."
+  },
+  "walmart_stores_per_check": 1,
+  "ace_anchor_store": "11482",
+  "ace_anchor_note": "Ace store 11482 (8829 W Central Ave, Wichita; acehardware.com/store-details/11482): Ace has no ZIP search, so stock is read at this store and the 25 stores Ace lists as nearest to it"
 }

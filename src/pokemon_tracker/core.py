@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-KINDS = ("ETB", "ETB_BUNDLE", "UPC")
+KINDS = ("ETB", "ETB_BUNDLE", "UPC", "BOOSTER_BUNDLE")
 STATUSES = ("in_stock", "limited", "out_of_stock", "not_listed", "unknown")
 CONFIDENCE = ("high", "probable", "reported", "unknown")
 IDENTITY = ("verified", "provisional", "unverified")

@@ -21,7 +21,7 @@ MARKER = re.compile(r"<!-- pkmn-stock key=([a-z0-9_.-]+) price=([0-9.]+|none) mi
 HEALTH = re.compile(r"<!-- pkmn-health source=([a-z0-9_-]+) failures=(\d+) -->")
 LABELS = {"stock": ("pokemon-in-stock", "1a7f37", "Qualifying sealed Pokemon product in stock nearby"),
           "health": ("tracker-health", "cf222e", "A data source is failing (alerts may be missed)")}
-KIND_NAMES = {"ETB": "ETB", "ETB_BUNDLE": "ETB bundle", "UPC": "UPC"}
+KIND_NAMES = {"ETB": "ETB", "ETB_BUNDLE": "ETB bundle", "UPC": "UPC", "BOOSTER_BUNDLE": "Booster Bundle"}
 
 
 class DeliveryError(RuntimeError):
