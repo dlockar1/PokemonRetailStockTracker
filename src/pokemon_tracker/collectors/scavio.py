@@ -20,6 +20,8 @@ Rules from the Nov 30 trial (docs/PROJECT_HANDOFF.md):
 """
 from __future__ import annotations
 
+import math
+
 from datetime import datetime
 import json
 import urllib.error
@@ -132,23 +134,49 @@ def target(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Resu
     return Result(observations, not problems, detail, client.credits_used)
 
 
+def _dg_points(cfg: dict) -> list[dict]:
+    """The center search, then ring points around it (settings: dollargeneral_ring)."""
+    c = cfg["center"]
+    ring = cfg.get("dollargeneral_ring") or {}
+    points = [{"zip": cfg["postal_code"], "radius": cfg["radius_miles"]}]
+    n, dist, radius = int(ring.get("points", 0)), float(ring.get("miles_out", 18)), float(ring.get("radius", 15))
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        points.append({"latitude": round(c["lat"] + dist * math.cos(a) / 69.0, 4),
+                       "longitude": round(c["lon"] + dist * math.sin(a) / (69.17 * math.cos(math.radians(c["lat"]))), 4),
+                       "radius": radius})
+    return points
+
+
 def dollar_general(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Result:
     observations, problems, notes = [], [], []
     center = cfg["center"]
     for listing in registry.for_retailer("dollargeneral"):
         product = registry.products[listing.product_id]
-        try:
-            found = client.call("/api/v1/dollargeneral/stores", {"zip": cfg["postal_code"], "radius": cfg["radius_miles"],
-                                                                "upc": listing.native_id})
-        except OutOfCredits:
-            raise
-        except SourceError as exc:
-            problems.append(f"{listing.native_id}: {exc}")
+        # DG returns at most the nearest 25 stores per search, and ~46 DGs sit within 30 mi of 67205 (Dec 1 run:
+        # "25 of 46"). So search the center, then a ring of points around it, and merge by store number.
+        merged: dict[str, dict] = {}
+        total, failed = None, False
+        for i, point in enumerate(_dg_points(cfg)):
+            try:
+                found = client.call("/api/v1/dollargeneral/stores", {**point, "upc": listing.native_id})
+            except OutOfCredits:
+                raise
+            except SourceError as exc:
+                problems.append(f"{listing.native_id} search {i + 1}: {exc}")
+                failed = failed or i == 0
+                continue
+            if not isinstance(found.get("stores"), list):
+                problems.append(f"{listing.native_id} search {i + 1}: no stores list in the reply")
+                failed = failed or i == 0
+                continue
+            if i == 0 and isinstance(found.get("total_results"), int):
+                total = found["total_results"]
+            for st in found["stores"]:
+                merged.setdefault(str(st.get("store_id")), st)
+        if failed and not merged:
             continue
-        stores = found.get("stores")
-        if not isinstance(stores, list):
-            problems.append(f"{listing.native_id}: no stores list in the reply")
-            continue
+        stores = list(merged.values())
         priced: dict[str, object] = {}
         for s in stores:
             try:
@@ -184,8 +212,10 @@ def dollar_general(client: Scavio, registry: Registry, cfg: dict, now: datetime)
                 store_id=sid, store_name=f"Dollar General #{sid}", address=address, distance_miles=dist,
                 distance_source=source, channel="shelf", status=status, confidence=confidence, price=price,
                 observed_at=now, product_url=listing.url, quantity=qty, note=note))
-        if found.get("total_results") and isinstance(found.get("count"), int) and found["total_results"] > found["count"]:
-            notes.append(f"only the nearest {found['count']} of {found['total_results']} stores returned")
+        inside = sum(1 for o in observations if o.native_id == listing.native_id and o.distance_miles is not None
+                     and o.distance_miles <= cfg["radius_miles"])
+        if total:
+            notes.append(f"{inside} of the {total} DGs DG lists within {cfg['radius_miles']} mi read")
     detail = f"{len(observations)} store readings" + "".join(f"; {x}" for x in problems + notes)
     return Result(observations, not problems, detail, client.credits_used)
 

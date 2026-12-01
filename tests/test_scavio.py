@@ -106,7 +106,7 @@ def test_dollar_general_sellable_stock_alerts_and_conflicting_stock_is_only_a_le
     assert by["1001"].price == Decimal("50.00") and assess(by["1001"], cfg)[0]
     assert by["3144"].confidence == "reported" and "not sellable" in by["3144"].note and not assess(by["3144"], cfg)[0]
     assert by["2531"].status == "out_of_stock" and by["2531"].price is None
-    assert client.credits_used == 3                         # 1 store list + a price for each in-stock store
+    assert client.credits_used == 7                         # 5 store searches (center + ring) + a price for each in-stock store
     assert by["1001"].distance_source == "computed"
 
 
@@ -149,4 +149,4 @@ def test_summary_lists_qualifying_first_then_leads(cfg, registry):
     assert lines[0] == "Target: none in stock at 0 stores within 30 mi"
     assert lines[1].startswith("Dollar General QUALIFIES: 30th Celebration ETB x2 $50.00 - 1 A St")
     assert "lead" in lines[2] and "not sellable" in lines[2]
-    assert lines[-1] == "Credits this month: 14 of 1000"
+    assert lines[-1] == "Credits this month: 14 of 1100"

@@ -26,15 +26,20 @@
     "retailers": [
       "target",
       "walmart",
-      "dollargeneral",
-      "barnesandnoble"
+      "dollargeneral"
     ],
-    "retailers_note": "Ace turned off Dec 1, 2026 (Devon): 6 credits for one product and its zeros are ambiguous. Add \"ace\" back here to turn it on.",
-    "monthly_credit_cap": 1000,
+    "retailers_note": "Ace off Dec 1, 2026 (Devon): 6 credits for one product, ambiguous zeros. Barnes & Noble off Dec 1: its pickup lookup answered eligible=false/available=false for every 30th Celebration EAN and its product lookup found no match (Nov 30 trial and Dec 1 run), so it can't tell us anything yet. Add \"ace\" or \"barnesandnoble\" back here to turn one on.",
+    "monthly_credit_cap": 1100,
     "stop_below_remaining": 25,
-    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. Per pull before extras: Dollar General 1, Target 3, Barnes & Noble 3, Walmart 7 (store list + 2 per item x 3 items); about 14 credits, ~850 a month. Extras when stock shows: Target +1 per item, DG +1 per store, B&N +1. Run mode paid-now for an extra check."
+    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. Per pull before extras: Target 3, Dollar General 5 (center + 4 ring searches), Walmart 7 (store list + 2 per item x 3 items); about 15-16 credits, ~950 a month. Extras when stock shows: Target +1 per item, DG +1 per in-stock store. Run mode paid-now for an extra check."
   },
   "walmart_stores_per_check": 1,
   "ace_anchor_store": "11482",
-  "ace_anchor_note": "Ace store 11482 (8829 W Central Ave, Wichita; acehardware.com/store-details/11482): Ace has no ZIP search, so stock is read at this store and the 25 stores Ace lists as nearest to it"
+  "ace_anchor_note": "Ace store 11482 (8829 W Central Ave, Wichita; acehardware.com/store-details/11482): Ace has no ZIP search, so stock is read at this store and the 25 stores Ace lists as nearest to it",
+  "dollargeneral_ring": {
+    "points": 4,
+    "miles_out": 18,
+    "radius": 15,
+    "note": "DG returns at most 25 stores per search; ~46 DGs are within 30 mi. Four extra searches (N, E, S, W, 18 mi out) fill in the outer ring: 1 credit each."
+  }
 }

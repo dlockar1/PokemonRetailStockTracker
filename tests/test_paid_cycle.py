@@ -27,8 +27,8 @@ def test_paid_slot_digest_and_credit_tracking(monkeypatch):
     at_1005 = datetime(2026, 12, 1, 16, 5, tzinfo=timezone.utc)          # 10:05 AM CT
     cli.run(now=at_1005)
     cli.run(now=at_1005.replace(minute=20))                              # same slot: no second paid pull
-    assert seen == [(True, 1000), (False, 993)]
+    assert seen == [(True, 1100), (False, 1093)]
     digests = [t for t, p in FakeNtfy.sent if t.startswith("Stock check 10:00")]
     assert digests == ["Stock check 10:00: nothing qualifying"]
     status = next(i for i in gh.issues.values() if i["title"].endswith("Tracker status"))
-    assert "7 of 1000 credits used in 2026-12; 1993 left on the account" in status["body"]
+    assert "7 of 1100 credits used in 2026-12; 1993 left on the account" in status["body"]

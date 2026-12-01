@@ -19,6 +19,12 @@
 
 **Dec 1, 2026, 11:17 CT** (Devon): turn **Ace off**, keep the rest. Ace cost 6 credits a check for the ETB alone (others 1-2 per product) and its zeros are ambiguous. Turned off through `paid_checks.retailers` in settings; the code stays. About 14 credits a check, ~850 a month; cap back to 1,000.
 
+**Dec 1, 2026, 14:07 CT** (Devon shared a local-intelligence handoff). Acted on two facts it and the 11:18 run share:
+- Dollar General's store search returns at most 25 stores; the run read "25 of 46". DG is the busiest ETB source nationally in the handoff's history, so the outer ring matters: four extra searches 18 mi out (1 credit each), merged by store number; the log reports how many of DG's 46 were read.
+- Barnes & Noble answered eligible=false/available=false at both Wichita stores for every EAN, and its catalog lookup found no match (Nov 30 trial). Turned off until a real B&N product id is known (saves 3 credits).
+- Cost about 15-16 credits a check, ~950 a month; cap 1,100.
+- Not built (would need Devon's go-ahead): a drawing watcher (Target/Walmart online drawings), Costco, CVS, more Walmart stores, other sets' ETBs/UPCs.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**

@@ -144,8 +144,27 @@ def test_discover_lists_only_30th_celebration_rows():
 def test_digest_covers_the_paid_stores_turned_on(cfg):
     health = {name: {"state": "ok", "detail": "", "requests": 0} for name in cli.PAID_SOURCES}
     text = cli._summary([], health, cfg, {}, {"used": 25})
-    for label in ("Target", "Walmart", "Dollar General", "Barnes & Noble"):
+    for label in ("Target", "Walmart", "Dollar General"):
         assert f"{label}: none in stock" in text
-    assert "Ace" not in text                                     # turned off in settings
+    assert "Ace" not in text and "Barnes" not in text            # turned off in settings
     text = cli._summary([], health, {**cfg, "paid_checks": {**cfg["paid_checks"], "retailers": None}}, {}, {"used": 25})
     assert "Ace Hardware: none in stock" in text
+
+
+def test_dollar_general_ring_searches_fill_in_stores_past_the_nearest_25(cfg, registry):
+    from pokemon_tracker.collectors.scavio import dollar_general
+    near = {"store_id": "1", "latitude": CENTER[0] + 0.01, "longitude": CENTER[1], "quantity": 0, "in_stock": False}
+    far = {"store_id": "2", "latitude": CENTER[0] - 0.25, "longitude": CENTER[1], "quantity": 0, "in_stock": False}  # ~17 mi
+    outside = {"store_id": "3", "latitude": CENTER[0] - 0.6, "longitude": CENTER[1], "quantity": 0, "in_stock": False}
+    calls = []
+
+    def route(path, payload):
+        calls.append(payload)
+        if "zip" in payload:
+            return envelope({"stores": [near], "count": 1, "total_results": 46})
+        return envelope({"stores": [near, far, outside], "count": 3, "total_results": 3})
+    client = Scavio("K", post=FakePost(route))
+    r = dollar_general(client, registry, cfg, NOW)
+    assert len(calls) == 5 and client.credits_used == 5
+    assert sorted(o.store_id for o in r.observations) == ["1", "2", "3"]          # merged, no duplicates
+    assert "2 of the 46 DGs DG lists within 30 mi read" in r.detail

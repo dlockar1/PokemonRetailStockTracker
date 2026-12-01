@@ -19,15 +19,15 @@ No purchasing, no checkout automation and no getting around purchase limits. Onl
 | **Best Buy** | Official developer API, free, every 15 minutes | ETB, UPC (Day or Night), Booster Bundle | Waiting on the **Best Buy API key** (`BESTBUY_API_KEY` secret) |
 | **Target** | Scavio, twice a day | ETB, UPC Day, UPC Night | Live. Target's search (Dec 1) showed no Booster Bundle sold by Target itself, only marketplace sellers |
 | **Walmart** | Scavio, twice a day, at the nearest Walmart | ETB, UPC (Walmart.com's own Day-or-Night listing, $224.97 on Dec 1), Booster Bundle | Live. Alerts only when Walmart itself (not a marketplace seller) offers store pickup; "another nearby store has it" is a lead |
-| **Dollar General** | Scavio, twice a day, every DG within 30 mi | ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
-| **Barnes & Noble** | Scavio, twice a day, stores near 67205 | ETB, UPC Day, UPC Night | Live. B&N gives a pickup flag, not a count, so a hit is "probable" and the title is checked first |
+| **Dollar General** | Scavio, twice a day: a search at 67205 plus four around it (DG returns only 25 stores per search; ~46 are within 30 mi) | ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
+| **Barnes & Noble** | Off (Dec 1): its pickup lookup says "not eligible" for every 30th Celebration EAN and its catalog finds no match, so it can't answer yet | ETB, UPC Day, UPC Night | Code kept; add `"barnesandnoble"` to `paid_checks.retailers` to turn it back on |
 | **Ace Hardware** | Off (Dec 1): 6 credits a check for one product, and Ace's zeros are ambiguous | ETB | Code kept; add `"ace"` to `paid_checks.retailers` in settings to turn it back on |
 | Dick's, Academy, GameStop, Costco, Amazon | none | | No permitted structured source: check these by hand |
 
 The paid check runs once in the 10:00 to 10:50 AM CT window and once in the 2:30 to 3:20 PM window, ahead of your
-usual 10:30 and 3:00 trips. Cost per check (credits, before extras when stock shows): Dollar General 1, Target 3, Barnes & Noble 3,
-Walmart 7: **about 14 per check, ~850 a month**. Hard cap: **1,000 credits a month**, and paid calls stop
-when the account has fewer than 25 left. A 2,500-credit pack ($25) lasts about three months. After each
+usual 10:30 and 3:00 trips. Cost per check (credits, before extras when stock shows): Target 3, Dollar General 5, Walmart 7:
+**about 15-16 per check, ~950 a month**. Hard cap: **1,100 credits a month**, and paid calls stop
+when the account has fewer than 25 left. A 2,500-credit pack ($25) lasts about two and a half months. After each
 check a summary push lists what's in stock, qualifying first, then leads to treat with care. Every store reading is
 also printed in the run's log.
 
@@ -57,7 +57,7 @@ Keep your other alerts (the ChatGPT tasks) running alongside this through Decemb
    - `SCAVIO_API_KEY`: your Scavio key, after buying credits (the smallest pack is 2,500 credits for $25)
 3. Actions → **Stock check** → *Run workflow* → mode **test-alert**: a test push should reach your phone.
 4. After a key is saved, run mode **dry-run** once to see what it reads, then leave the schedule running. Mode **paid-now** runs an
-   extra paid check whenever you want one (about 14 credits).
+   extra paid check whenever you want one (about 16 credits).
 5. Mode **discover** searches Target, Walmart, Barnes & Noble and Ace for "30th Celebration" products and prints their
    IDs, prices and sellers in the run log (about 7 credits). New IDs are added to `registry/retailer_products.csv`
    only after checking them.
