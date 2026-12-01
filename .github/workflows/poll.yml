@@ -1,15 +1,16 @@
 name: Stock check
 
-# Every 15 minutes (GitHub runs schedules best effort; they can start late). Best Buy (free) every run; the paid
-# Scavio check (Target, Walmart, Dollar General, Barnes & Noble, Ace) only in the 10:00 and 2:30 PM CT windows, once each, within the credit cap.
+# Every 15 minutes, off the busy :00/:15 marks (GitHub runs schedules best effort; they can start late). Best Buy (free)
+# every run; the paid Scavio check (Target, Walmart, Dollar General, Barnes & Noble) only in the 10:00 and 2:30 PM CT
+# windows, once each, within the credit cap.
 # Opens an issue and pushes to the phone for new qualifying stock; keeps the "Tracker status" issue current.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = normal check; paid-now = also do the paid store check now (uses ~25 credits); dry-run = read and print only; test-alert = send a test push; discover = list 30th Celebration product IDs at each paid retailer (~7 credits)"
+        description: "run = normal check; paid-now = also do the paid store check now (uses ~15 credits); dry-run = read and print only; test-alert = send a test push; discover = list 30th Celebration product IDs at each paid retailer (~7 credits)"
         type: choice
         options: [run, paid-now, dry-run, test-alert, discover]
         default: run
