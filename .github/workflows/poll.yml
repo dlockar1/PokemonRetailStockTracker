@@ -1,16 +1,17 @@
 name: Stock check
 
-# Every 15 minutes (GitHub runs schedules best effort; they can start late). Reads the configured sources,
-# opens an issue and pushes to the phone for new qualifying stock, keeps the "Tracker status" issue current.
+# Every 15 minutes (GitHub runs schedules best effort; they can start late). Best Buy (free) every run; the paid
+# Scavio check (Target, Dollar General) only in the 10:00 and 2:30 PM CT windows, once each, within the credit cap.
+# Opens an issue and pushes to the phone for new qualifying stock; keeps the "Tracker status" issue current.
 on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = normal check; dry-run = read and print only; test-alert = send a test push"
+        description: "run = normal check; paid-now = also do the paid Target/Dollar General check now (uses ~8 credits); dry-run = read and print only; test-alert = send a test push"
         type: choice
-        options: [run, dry-run, test-alert]
+        options: [run, paid-now, dry-run, test-alert]
         default: run
 
 permissions:
@@ -40,11 +41,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BESTBUY_API_KEY: ${{ secrets.BESTBUY_API_KEY }}
+          SCAVIO_API_KEY: ${{ secrets.SCAVIO_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           MODE: ${{ inputs.mode || 'run' }}
         run: |
           case "$MODE" in
             test-alert) pokemon-tracker test-alert ;;
             dry-run)    pokemon-tracker run --dry-run ;;
+            paid-now)   pokemon-tracker run --paid-now ;;
             *)          pokemon-tracker run ;;
           esac

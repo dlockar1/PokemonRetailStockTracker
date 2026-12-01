@@ -57,7 +57,7 @@ def world(monkeypatch):
     monkeypatch.setattr("pokemon_tracker.github_api.GitHub", lambda: gh)
     monkeypatch.setattr(cli, "Ntfy", FakeNtfy)
 
-    def sources(cfg, registry, now):
+    def sources(cfg, registry, now, paid=False, budget=0):
         result = collect(BestBuy(KEY, get=FakeBestBuy(state["routes"]), pause=0), registry, cfg, now)
         yield "bestbuy", result, result.detail
     monkeypatch.setattr(cli, "_sources", sources)

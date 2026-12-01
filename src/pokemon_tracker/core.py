@@ -110,7 +110,11 @@ def load_registry(directory: Path | None = None) -> Registry:
 
 
 def identity_ok(listing: RetailerProduct, catalog_name: str) -> bool:
-    """Exact sealed product: every required phrase present in the retailer's own catalog name."""
+    """Exact sealed product: every required phrase present in the retailer's own catalog name. A listing marked
+    "verified" in the registry (its ID was confirmed against the product before) passes when the source gives
+    no name; a name that is present must still match."""
+    if not (catalog_name or "").strip():
+        return listing.identity_status == "verified"
     name = re.sub(r"[^a-z0-9 ]+", " ", (catalog_name or "").lower())
     name = re.sub(r"\s+", " ", name)
     return all(re.sub(r"[^a-z0-9 ]+", " ", p.lower()).strip() in name for p in listing.name_must_include)
@@ -137,6 +141,8 @@ class Observation:
     seller: str = "first_party"
     identity: str = "verified"
     reasons: tuple[str, ...] = field(default_factory=tuple)
+    distance_source: str = "computed"      # computed (our haversine from coordinates) | provider (retailer/API's own)
+    note: str = ""                          # e.g. why a reading is questionable; shown in summaries
 
     @property
     def key(self) -> str:

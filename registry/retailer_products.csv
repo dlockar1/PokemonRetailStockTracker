@@ -1,10 +1,10 @@
 retailer,native_id,product_id,url,identity_status,name_must_include,evidence
 bestbuy,6685559,pkmn-30th-etb,https://www.bestbuy.com/site/6685559.p?skuId=6685559,provisional,30th Celebration|Elite Trainer Box,Nov 30 trial raw availability response; the collector confirms the catalog name every run
 bestbuy,6685563,pkmn-30th-upc-any,https://www.bestbuy.com/site/6685563.p?skuId=6685563,provisional,30th Celebration|Ultra Premium Collection,Nov 30 trial; one listing for Day or Night (variant not guaranteed)
-target,1010892076,pkmn-30th-etb,https://www.target.com/p/-/A-1010892076,unverified,,TCIN; DPCI 361-00-8095; $69.99 in raw search (no collector yet)
-target,1012850570,pkmn-30th-upc-day,https://www.target.com/p/-/A-1012850570,unverified,,TCIN; DPCI 361-00-7957 (no collector yet)
-target,1012850572,pkmn-30th-upc-night,https://www.target.com/p/-/A-1012850572,unverified,,Night identity not confirmed in catalog (no collector yet)
-dollargeneral,44434201,pkmn-30th-etb,https://www.dollargeneral.com/p/pokemon-trading-card-game-30th-celebration-elite-trainer-box/196214158801,unverified,,SKU; UPC 196214158801; $50 (no collector yet)
+target,1010892076,pkmn-30th-etb,https://www.target.com/p/-/A-1010892076,verified,30th Celebration|Elite Trainer Box,TCIN; DPCI 361-00-8095; catalog identity and $69.99 first-party price in the Nov 30 raw search (export 201756)
+target,1012850570,pkmn-30th-upc-day,https://www.target.com/p/-/A-1012850570,verified,30th Celebration|Day,TCIN; DPCI 361-00-7957; prior Target test at $249.99
+target,1012850572,pkmn-30th-upc-night,https://www.target.com/p/-/A-1012850572,provisional,30th Celebration|Night,Night identity not confirmed: checked only when Target's own product name says Night
+dollargeneral,196214158801,pkmn-30th-etb,https://www.dollargeneral.com/p/pokemon-trading-card-game-30th-celebration-elite-trainer-box/196214158801,verified,30th Celebration|Elite Trainer Box,Looked up by UPC (DG SKU 44434201); $50 in Nov 30 raw product responses (213636 / 214217)
 costco,2007496,pkmn-30th-etb-bundle,,unverified,,Warehouse 1200 price $57.49; stock semantics unresolved (no collector yet)
 ace,9129952,pkmn-30th-etb,,unverified,,Prior listing $79.99; zero may mean unrecognised (no collector yet)
 walmart,20640569221,pkmn-30th-etb,https://www.walmart.com/ip/20640569221,unverified,,Marketplace offer only in trial; first-party not established (no collector yet)
