@@ -25,7 +25,7 @@
     "window_minutes": 50,
     "monthly_credit_cap": 1600,
     "stop_below_remaining": 25,
-    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. About 25 credits a pull (Target ~4, Walmart ~5, Dollar General ~2, Barnes & Noble ~4, Ace ~6; more when stock shows), about 1,500 a month. Run mode paid-now for an extra check."
+    "note": "Two Scavio pulls a day, before Devon's usual 10:30 AM and 3:00 PM trips; each run inside a window does it once. Per pull before extras: Dollar General 1, Target 3, Barnes & Noble 3, Ace 6, Walmart 7 (store list + 2 per item x 3 items); about 20 credits, ~1,200 a month. Extras when stock shows: Target +1 per item, DG +1 per store, B&N +1, Ace +3 per store (max 3). Run mode paid-now for an extra check."
   },
   "walmart_stores_per_check": 1,
   "ace_anchor_store": "11482",

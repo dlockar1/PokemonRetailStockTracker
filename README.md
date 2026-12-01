@@ -17,17 +17,17 @@ No purchasing, no checkout automation and no getting around purchase limits. Onl
 | Store | How it's checked | Products | State |
 |---|---|---|---|
 | **Best Buy** | Official developer API, free, every 15 minutes | ETB, UPC (Day or Night), Booster Bundle | Waiting on the **Best Buy API key** (`BESTBUY_API_KEY` secret) |
-| **Target** | Scavio, twice a day | ETB, UPC Day, UPC Night | Live. Booster Bundle TCIN: run **discover** |
-| **Walmart** | Scavio, twice a day, at the nearest Walmart | ETB | Live. Alerts only when Walmart itself (not a marketplace seller) offers store pickup; "another nearby store has it" is a lead. Booster Bundle and UPC IDs: run **discover** |
+| **Target** | Scavio, twice a day | ETB, UPC Day, UPC Night | Live. Target's search (Dec 1) showed no Booster Bundle sold by Target itself, only marketplace sellers |
+| **Walmart** | Scavio, twice a day, at the nearest Walmart | ETB, UPC (Walmart.com's own Day-or-Night listing, $224.97 on Dec 1), Booster Bundle | Live. Alerts only when Walmart itself (not a marketplace seller) offers store pickup; "another nearby store has it" is a lead |
 | **Dollar General** | Scavio, twice a day, every DG within 30 mi | ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
 | **Barnes & Noble** | Scavio, twice a day, stores near 67205 | ETB, UPC Day, UPC Night | Live. B&N gives a pickup flag, not a count, so a hit is "probable" and the title is checked first |
 | **Ace Hardware** | Scavio, twice a day, units on hand at Ace 11482 (W Central, Wichita) and the 25 Ace stores nearest it | ETB | Live. Ace answers 0 for an item a store doesn't know, so a zero is only a miss |
 | Dick's, Academy, GameStop, Costco, Amazon | none | | No permitted structured source: check these by hand |
 
 The paid check runs once in the 10:00 to 10:50 AM CT window and once in the 2:30 to 3:20 PM window, ahead of your
-usual 10:30 and 3:00 trips. It uses **about 25 credits per check, ~1,500 a month** (a bit more on days stock shows,
-because the tracker then also looks up price and title). Hard cap: **1,600 credits a month**, and paid calls stop
-when the account has fewer than 25 left. A 2,500-credit pack ($25) lasts about seven weeks at this rate. After each
+usual 10:30 and 3:00 trips. Cost per check (credits, before extras when stock shows): Dollar General 1, Target 3, Barnes & Noble 3,
+Ace 6, Walmart 7: **about 20 per check, ~1,200 a month**. Hard cap: **1,600 credits a month**, and paid calls stop
+when the account has fewer than 25 left. After each
 check a summary push lists what's in stock, qualifying first, then leads to treat with care. Every store reading is
 also printed in the run's log.
 

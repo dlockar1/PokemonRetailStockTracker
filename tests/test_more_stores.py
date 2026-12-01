@@ -33,22 +33,30 @@ def walmart_routes(seller="INTERNAL", pickup=True, nearby=False, missing=False, 
 def test_walmart_alerts_only_for_walmart_itself_with_store_pickup(cfg, registry):
     client = Scavio("K", post=FakePost(walmart_routes()))
     r = walmart(client, registry, cfg, NOW)
-    assert r.ok and client.credits_used == 3                     # store list + one store-targeted product call
-    [o] = r.observations
+    assert r.ok and client.credits_used == 1 + 2 * 3             # store list + one store-targeted call per item
+    o = next(o for o in r.observations if o.native_id == "20640569221")
     assert o.store_id == "9001" and o.price == Decimal("59.97") and o.distance_miles < 2 and "aisle T12" in o.note
     assert assess(o, cfg)[0]
 
 
 def test_walmart_marketplace_or_nearby_only_is_never_an_alert(cfg, registry):
-    [o] = walmart(Scavio("K", post=FakePost(walmart_routes(seller="EXTERNAL"))), registry, cfg, NOW).observations
+    etb = lambda r: next(o for o in r.observations if o.native_id == "20640569221")   # noqa: E731
+    o = etb(walmart(Scavio("K", post=FakePost(walmart_routes(seller="EXTERNAL"))), registry, cfg, NOW))
     assert not assess(o, cfg)[0] and o.seller == "marketplace"
-    [o] = walmart(Scavio("K", post=FakePost(walmart_routes(pickup=False, nearby=True))), registry, cfg, NOW).observations
+    o = etb(walmart(Scavio("K", post=FakePost(walmart_routes(pickup=False, nearby=True))), registry, cfg, NOW))
     assert o.status == "unknown" and "nearby" in o.note and not assess(o, cfg)[0]
+
+
+def test_walmart_upc_sold_by_walmart_under_250_alerts(cfg, registry):
+    r = walmart(Scavio("K", post=FakePost(walmart_routes(name="Pokemon TCG: 30th Celebration Ultra-Premium Collection-Day and Night"))),
+                registry, cfg, NOW)
+    o = next(o for o in r.observations if o.native_id == "20887353294")
+    assert o.kind == "UPC" and assess(o, cfg)[0]
 
 
 def test_walmart_404_means_this_store_does_not_carry_it(cfg, registry):
     r = walmart(Scavio("K", post=FakePost(walmart_routes(missing=True))), registry, cfg, NOW)
-    assert r.ok and r.observations[0].status == "out_of_stock"
+    assert r.ok and {o.status for o in r.observations} == {"out_of_stock"}
 
 
 def bn_routes(available_at=(), price=59.99, name="Pokemon TCG: 30th Celebration Elite Trainer Box"):

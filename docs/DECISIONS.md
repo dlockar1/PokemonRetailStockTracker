@@ -15,6 +15,8 @@
 - Target now looks up name and price only when some store shows stock (saves ~3 credits a check).
 - Cap raised to 1,600 credits a month (about 1,500 expected). Dick's, Academy and GameStop have no Scavio endpoint and stay manual.
 
+**Dec 1, 2026, discover run** (6 credits): Walmart.com itself sells the UPC (Day or Night at random, item 20887353294, $224.97), added. Walmart's Booster Bundle (20638470762) and ETB pages had marketplace sellers only; kept, alert only if Walmart itself sells with pickup. Target showed no first-party Booster Bundle or extra listings. Barnes & Noble's search returned no Pokémon items, so its EANs (0 + UPC) stay unconfirmed until a paid run. Ace lists the ETB (9129952, $79.99) and the UPC (9133642, $279.99, over the $250 limit, so not watched); no Booster Bundle.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**
