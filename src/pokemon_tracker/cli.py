@@ -204,9 +204,12 @@ def _summary(observations, health, cfg, names, paid) -> str:
                 continue
         rows = [o for o in observations if o.retailer == retailer and o.status in ("in_stock", "limited")
                 and o.distance_miles is not None and o.distance_miles <= cfg["radius_miles"]]
-        checked = len({o.store_id for o in observations if o.retailer == retailer})
+        mine = [o for o in observations if o.retailer == retailer]
+        checked = len({o.store_id for o in mine})
+        unclear = len({o.store_id for o in mine if o.status == "unknown"})
         if not rows:
-            out.append(f"{label}: none in stock at {checked} stores within {cfg['radius_miles']} mi")
+            out.append(f"{label}: none in stock at {checked} stores within {cfg['radius_miles']} mi"
+                       + (f" ({unclear} unclear readings)" if unclear else ""))
             continue
         for o in sorted(rows, key=lambda o: (not assess(o, cfg)[0], o.distance_miles)):
             ok, why = assess(o, cfg)
