@@ -1,6 +1,6 @@
 # Exact versions for CI and the polling runs; applied with PIP_CONSTRAINT. Dependabot proposes updates monthly.
 iniconfig==2.3.1
-packaging==26.3
+packaging==26.4
 pluggy==1.7.0
 pygments==2.21.0
 pytest==9.2.0
