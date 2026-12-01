@@ -133,7 +133,8 @@ def run(dry_run: bool = False, now: datetime | None = None, paid_now: bool = Fal
     for o in observations:
         ok, why = assess(o, cfg)
         print(f"{'ALERT' if ok else '     '} {o.key:40} {o.status:12} {o.confidence:8} ${o.price} "
-              f"{o.distance_miles} mi {o.channel} {o.seller} {'' if ok else '; '.join(why)}")
+              f"{o.distance_miles} mi {o.channel} {o.seller} {'' if ok else '; '.join(why)}"
+              + (f" [{o.note}]" if o.note else ""))
     if not live:
         events = decide(observations, {}, cfg)
         print(json.dumps({"dry_run": True, "paid_slot": slot, "sources": health,

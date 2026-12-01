@@ -327,7 +327,8 @@ def barnes_noble(client: Scavio, registry: Registry, cfg: dict, now: datetime) -
                 store_id=str(s.get("store_id")), store_name=f"Barnes & Noble {s.get('name') or s.get('store_id')}",
                 address=address, distance_miles=float(dist) if isinstance(dist, (int, float)) else None,
                 distance_source="provider", channel="pickup", status=status, confidence=confidence, price=price,
-                observed_at=now, product_url=listing.url, identity=identity))
+                observed_at=now, product_url=listing.url, identity=identity,
+                note=f"B&N flags: eligible={s.get('eligible')!r} available={s.get('available')!r}"))
     detail = f"{len(observations)} store readings" + "".join(f"; {p}" for p in problems)
     return Result(observations, not problems, detail, client.credits_used)
 
