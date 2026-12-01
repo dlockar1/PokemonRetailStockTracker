@@ -35,6 +35,8 @@
 
 **Dec 1, 2026, 14:38 CT** (Devon): one paid check a day, in the morning (10:00-10:50 CT window). Measured 14:34 run: Target 6, Walmart 17, Dollar General 7 (all 46 DGs read), Costco 3, CVS 4 = 37 credits. Cap 1,300 a month.
 
+**Dec 1, 2026, 14:50 CT** (Devon, from ChatGPT): add Costco item **2007500**; a large December shipment of UPCs is expected. Added as the 30th UPC, provisional: Costco's own name must contain "30th Celebration" and "Ultra" before any alert (not yet confirmed). Registered Costco items (2007500, 2007496) are now checked by item number every paid check, even when the keyword search misses them: name and online/page status (1 credit), warehouse price (1), warehouse stock status (1 each). About +3 credits a check. The log line shows Costco's name, warehouse status and online/page status.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**

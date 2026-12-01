@@ -22,7 +22,7 @@ from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 
-from ..core import Observation, Registry, RetailerProduct, classify, miles
+from ..core import Observation, Registry, RetailerProduct, classify, identity_ok, miles
 from .bestbuy import Result, SourceError
 from .scavio import OutOfCredits, Scavio, _first, _name, _price_of, dollar_general, target
 
@@ -211,10 +211,74 @@ def costco(client: Scavio, registry: Registry, cfg: dict, now: datetime) -> Resu
                     price=price, observed_at=now,
                     product_url=str(_first(r, "url", "product_url") or f"https://www.costco.com/.product.{item}.html"),
                     product_name=pname, note="Costco reports a stock status, never a count" + (f" ({status})" if status else "")))
+        observations += _costco_items(client, registry, cfg, now, wh, seen, problems)
         if complete:
             searched.add(wid)
-    detail = f"{len(observations)} matching items in stock" + "".join(f"; {p}" for p in problems)
+    detail = f"{len(observations)} readings" + "".join(f"; {p}" for p in problems)
     return Result(observations, not problems, detail, client.credits_used, searched=searched)
+
+
+def _items(data: dict) -> list[dict]:
+    rows = _first(data, "items", "products", "results", "prices", "warehouses") or []
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else ([data] if data else [])
+
+
+def _costco_items(client, registry, cfg, now, wh, seen, problems) -> list[Observation]:
+    """Registered Costco item numbers (e.g. 2007500, the item ChatGPT flagged for a December UPC shipment), checked
+    by number even when the keyword search misses them: names + online status (1 credit), warehouse price
+    (1 credit), warehouse stock status per item (1 credit each)."""
+    listings = [x for x in registry.for_retailer("costco") if x.native_id not in seen]
+    if not listings:
+        return []
+    wid, ids = str(wh["id"]), [x.native_id for x in listings]
+    names, online, prices = {}, {}, {}
+    try:
+        for r in _items(client.call("/api/v1/costco/product", {"item_ids": ids, "include_online_stock": True,
+                                                                "zip": cfg["postal_code"], "include_storefront_status": True})):
+            i = str(_first(r, "item_number", "item_id", "product_id", "id") or "")
+            names[i] = _name(r)
+            os_ = r.get("online_stock") if isinstance(r.get("online_stock"), dict) else {}
+            online[i] = f"online {_first(os_, 'status', 'stock_status') or r.get('online_stock') or '?'}, page {r.get('storefront_status') or '?'}"
+        for r in _items(client.call("/api/v1/costco/prices", {"item_ids": ids, "warehouse_ids": [wid]})):
+            i = str(_first(r, "item_number", "item_id", "product_id", "id") or "")
+            locs = _first(r, "warehouses", "locations", "warehouse_prices") or []
+            loc = next((x for x in locs if isinstance(x, dict) and str(_first(x, "warehouse_id", "id")) == wid), None) \
+                if isinstance(locs, list) else None
+            prices[i] = _price_of(loc or {}) or None
+    except OutOfCredits:
+        raise
+    except SourceError as exc:
+        problems.append(f"items {','.join(ids)}: {exc}")
+    out = []
+    for x in listings:
+        product = registry.products[x.product_id]
+        try:
+            data = client.call("/api/v1/costco/availability", {"item_number": x.native_id, "warehouse_ids": [wid]})
+        except OutOfCredits:
+            raise
+        except SourceError as exc:
+            problems.append(f"item {x.native_id}: {exc}")
+            continue
+        locs = _first(data, "warehouses", "results", "locations") or []
+        loc = next((w for w in locs if isinstance(w, dict) and str(_first(w, "warehouse_id", "id")) == wid), None) \
+            if isinstance(locs, list) else None
+        raw = str(_first(loc or {}, "stock_status", "status", "in_warehouse_status", "availability") or "no answer").lower()
+        if raw in ("in_stock", "low_stock", "limited", "available"):
+            status, confidence = ("limited" if raw in ("low_stock", "limited") else "in_stock"), "probable"
+        elif raw in ("out_of_stock", "not_available", "unavailable", "sold_out"):
+            status, confidence = "out_of_stock", "unknown"
+        else:
+            status, confidence = "unknown", "unknown"          # no_record and the like prove nothing
+        name = names.get(x.native_id, "")
+        out.append(Observation(
+            retailer="costco", native_id=x.native_id, product_id=x.product_id, kind=product.kind, store_id=wid,
+            store_name=f"Costco {wh.get('name') or wid}", address=str(wh.get("address") or ""),
+            distance_miles=wh.get("distance_miles"), distance_source="settings", channel="shelf", status=status,
+            confidence=confidence, price=prices.get(x.native_id), observed_at=now,
+            product_url=x.url or f"https://www.costco.com/.product.{x.native_id}.html",
+            identity="verified" if identity_ok(x, name) else "unverified", product_name=name,
+            note=f"warehouse status {raw}; {online.get(x.native_id, 'online ?')}"))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- CVS

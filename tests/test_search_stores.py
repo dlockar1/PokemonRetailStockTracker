@@ -92,17 +92,50 @@ def test_unexpected_reply_shape_marks_the_source_failed(cfg, registry):
     assert not r.ok and "unexpected reply" in r.detail and r.searched == {"4321"}
 
 
-def test_costco_in_warehouse_search(cfg, registry):
+def costco_route(calls, upc_status="out_of_stock", upc_name="Pokemon TCG 30th Celebration Ultra-Premium Collection"):
     def route(path, payload):
-        assert path == "/api/v1/costco/search" and payload["warehouse_id"] == "1200" and payload["in_warehouse"] is True
-        return envelope({"products": [
-            {"item_number": "2007496", "name": "Pokemon TCG 30th Celebration Elite Trainer Box + Booster Bundle", "price": 59.99,
-             "warehouse": {"price": 57.49, "stock_status": "in_stock"}},
-            {"item_number": "555", "name": "Pokemon Plush 3-Pack", "price": 29.99}]})
-    c = with_cfg(cfg, costco={"warehouses": [{"id": "1200", "name": "Wichita", "distance_miles": 3.0}], "queries": ["pokemon"]})
-    r = ss.costco(Scavio("K", post=FakePost(route)), registry, c, NOW)
-    [o] = r.observations
-    assert r.ok and o.kind == "ETB_BUNDLE" and o.price == Decimal("57.49") and assess(o, c)[0]
+        calls.append(path)
+        if path == "/api/v1/costco/search":
+            assert payload["warehouse_id"] == "1200" and payload["in_warehouse"] is True
+            return envelope({"products": [
+                {"item_number": "2007496", "name": "Pokemon TCG 30th Celebration Elite Trainer Box + Booster Bundle", "price": 59.99,
+                 "warehouse": {"price": 57.49, "stock_status": "in_stock"}},
+                {"item_number": "555", "name": "Pokemon Plush 3-Pack", "price": 29.99}]})
+        if path == "/api/v1/costco/product":
+            assert payload["item_ids"] == ["2007500"]                   # 2007496 already read by the search
+            return envelope({"items": [{"item_number": "2007500", "name": upc_name,
+                                        "online_stock": {"status": "out_of_stock"}, "storefront_status": "page_unavailable"}]})
+        if path == "/api/v1/costco/prices":
+            return envelope({"items": [{"item_number": "2007500", "warehouses": [{"warehouse_id": "1200", "price": 199.99}]}]})
+        if path == "/api/v1/costco/availability":
+            return envelope({"warehouses": [{"warehouse_id": "1200", "stock_status": upc_status}]})
+        raise AssertionError(path)
+    return route
+
+
+COSTCO = {"warehouses": [{"id": "1200", "name": "Wichita", "distance_miles": 3.0}], "queries": ["pokemon"]}
+
+
+def test_costco_search_and_registered_item_numbers(cfg, registry):
+    calls = []
+    c = with_cfg(cfg, costco=COSTCO)
+    client = Scavio("K", post=FakePost(costco_route(calls)))
+    r = ss.costco(client, registry, c, NOW)
+    by = {o.native_id: o for o in r.observations}
+    assert r.ok and client.credits_used == 4 and set(by) == {"2007496", "2007500"}
+    assert by["2007496"].kind == "ETB_BUNDLE" and by["2007496"].price == Decimal("57.49") and assess(by["2007496"], c)[0]
+    assert by["2007500"].status == "out_of_stock" and "page page_unavailable" in by["2007500"].note
+
+
+def test_costco_upc_item_alerts_only_when_in_stock_and_named_right(cfg, registry):
+    c = with_cfg(cfg, costco=COSTCO)
+    r = ss.costco(Scavio("K", post=FakePost(costco_route([], upc_status="in_stock"))), registry, c, NOW)
+    o = next(o for o in r.observations if o.native_id == "2007500")
+    assert o.kind == "UPC" and o.price == Decimal("199.99") and assess(o, c)[0]
+    r = ss.costco(Scavio("K", post=FakePost(costco_route([], upc_status="in_stock", upc_name="Kirkland Paper Towels"))), registry, c, NOW)
+    assert not assess(next(o for o in r.observations if o.native_id == "2007500"), c)[0]
+    r = ss.costco(Scavio("K", post=FakePost(costco_route([], upc_status="no_record"))), registry, c, NOW)
+    assert next(o for o in r.observations if o.native_id == "2007500").status == "unknown"
 
 
 def test_cvs_store_search_reads_shelf_units(cfg, registry):
