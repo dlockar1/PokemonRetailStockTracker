@@ -18,11 +18,11 @@ No purchasing, no checkout automation and no getting around purchase limits. Onl
 | Store | How it's checked | Products | State |
 |---|---|---|---|
 | **Best Buy** | Official developer API, free, every 15 minutes | Any set's ETB, 30th UPC, Booster Bundle | Waiting on the **Best Buy API key** (`BESTBUY_API_KEY` secret) |
-| **Target** | Scavio, twice a day, all Targets within 30 mi | Any set's ETB sold by Target itself, 30th UPC Day and Night | Live |
-| **Walmart** | Scavio, twice a day: in-store pickup search at 4 Supercenters (N Meridian, W 21st & Maize, W Kellogg, E Pawnee) | Any set's ETB, 30th UPC, Booster Bundle | Live. Search finds candidates; Walmart's store-level pickup answer must confirm before an alert (old catalog listings showed up at $69 everywhere on Dec 1) |
-| **Dollar General** | Scavio, twice a day: the 30th ETB at all ~46 DGs within 30 mi; other ETBs DG carries at the nearest 25 | Any set's ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
-| **Costco** (Wichita) | Scavio, twice a day: search "pokemon", items in stock at the warehouse | Any set's ETB, 30th ETB + Booster Bundle ($150 limit) | Live. Costco gives a stock status, never a count |
-| **CVS** | Scavio, twice a day: the four standalone Wichita CVS stores | Any set's ETB | Live. CVS inside Target is pharmacy-only |
+| **Target** | Scavio, once a day (morning), all Targets within 30 mi | Any set's ETB sold by Target itself, 30th UPC Day and Night | Live |
+| **Walmart** | Scavio, once a day (morning): in-store pickup search at 4 Supercenters (N Meridian, W 21st & Maize, W Kellogg, E Pawnee) | Any set's ETB, 30th UPC, Booster Bundle | Live. Search finds candidates; Walmart's store-level pickup answer must confirm before an alert (old catalog listings showed up at $69 everywhere on Dec 1) |
+| **Dollar General** | Scavio, once a day (morning): the 30th ETB at all ~46 DGs within 30 mi; other ETBs DG carries at the nearest 25 | Any set's ETB | Live. Units on hand but "not sellable" is a lead, never an alert |
+| **Costco** (Wichita) | Scavio, once a day (morning): search "pokemon", items in stock at the warehouse | Any set's ETB, 30th ETB + Booster Bundle ($150 limit) | Live. Costco gives a stock status, never a count |
+| **CVS** | Scavio, once a day (morning): the four standalone Wichita CVS stores | Any set's ETB | Live. CVS inside Target is pharmacy-only |
 | **Barnes & Noble** | Off (Dec 1): its pickup lookup says "not eligible" for every 30th Celebration EAN and its catalog finds no match, so it can't answer yet | ETB, UPC Day, UPC Night | Code kept; add `"barnesandnoble"` to `paid_checks.retailers` to turn it back on |
 | **Ace Hardware** | Off (Dec 1): 6 credits a check for one product, and Ace's zeros are ambiguous | ETB | Code kept; add `"ace"` to `paid_checks.retailers` in settings to turn it back on |
 | Dick's, Academy, GameStop, Amazon | none | | No permitted structured source: check these by hand |
@@ -73,7 +73,7 @@ registry/retailer_products.csv retailer IDs; only "provisional"/"verified" rows 
                               catalog name must contain the listed phrases every run
 src/pokemon_tracker/          core, rules (what may alert / what changed), notify (ntfy + issues), cli
 src/pokemon_tracker/collectors/bestbuy.py   Best Buy official API (free, every run)
-src/pokemon_tracker/collectors/scavio.py    Target, Walmart, Dollar General, Barnes & Noble (and Ace, off) through Scavio (paid, twice a day)
+src/pokemon_tracker/collectors/scavio.py    Target, Walmart, Dollar General, Barnes & Noble (and Ace, off) through Scavio (paid, once a day)
 scripts/bestbuy_probe.py      one-shot manual probe from the trial (ZIP updated to 67205)
 docs/PROJECT_HANDOFF.md       the full plan; docs/DECISIONS.md records owner decisions
 ```
