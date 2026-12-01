@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pokemon-retail-stock-tracker"
+version = "0.1.0"
+description = "Stock alerts for sealed Pokemon 30th Celebration products near Wichita, KS (official sources only; no purchasing)"
+requires-python = ">=3.11"
+dependencies = ["tzdata"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+pokemon-tracker = "pokemon_tracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]

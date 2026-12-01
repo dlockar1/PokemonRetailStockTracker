@@ -1,0 +1,15 @@
+{
+  "center": {
+    "label": "ZIP 67205 (Wichita, KS) centroid",
+    "lat": 37.7622,
+    "lon": -97.4280,
+    "source": "ZIP centroid 37.7622, -97.4280 (zip-codes.com / zipcodestogo, Census-based, checked 2026-12-01); never a home address"
+  },
+  "postal_code": "67205",
+  "radius_miles": 30,
+  "max_price": {"ETB": 100, "ETB_BUNDLE": 150, "UPC": 250},
+  "gone_after_misses": 2,
+  "source_down_after_failures": 3,
+  "timezone": "America/Chicago",
+  "github_notify_user": "dlockar1"
+}

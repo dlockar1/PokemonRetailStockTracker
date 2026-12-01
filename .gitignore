@@ -1,3 +1,6 @@
 inventory.duckdb*
 __pycache__/
 .env
+*.egg-info/
+.pytest_cache/
+bestbuy_probe_*.json
