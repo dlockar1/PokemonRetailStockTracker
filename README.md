@@ -9,7 +9,7 @@ miles of the ZIP 67205 (Wichita, KS) centroid**, at or under your price limits:
 | ETB bundle | $150 |
 | Elite Trainer Box, any other set | $100 |
 | Ultra-Premium Collection (Day, Night or either) | $250 |
-| Booster Bundle | $35 |
+| Booster Bundle | $49 |
 
 No purchasing, no checkout automation and no getting around purchase limits. Only official or permitted sources.
 

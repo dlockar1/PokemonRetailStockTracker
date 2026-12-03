@@ -73,11 +73,11 @@ def test_ace_needs_an_anchor_store(cfg, registry):
     assert not r.ok and "ace_anchor_store" in r.detail
 
 
-def test_booster_bundle_limit_is_35(cfg):
+def test_booster_bundle_limit_is_49(cfg):
     from test_rules import obs
-    ok = obs(product_id="pkmn-30th-booster-bundle", kind="BOOSTER_BUNDLE", price=Decimal("35.00"))
+    ok = obs(product_id="pkmn-30th-booster-bundle", kind="BOOSTER_BUNDLE", price=Decimal("49.00"))
     assert assess(ok, cfg)[0]
-    assert not assess(obs(product_id="pkmn-30th-booster-bundle", kind="BOOSTER_BUNDLE", price=Decimal("35.01")), cfg)[0]
+    assert not assess(obs(product_id="pkmn-30th-booster-bundle", kind="BOOSTER_BUNDLE", price=Decimal("49.01")), cfg)[0]
 
 
 def test_discover_lists_pokemon_rows_and_reply_fields():

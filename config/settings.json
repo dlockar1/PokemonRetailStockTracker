@@ -11,7 +11,7 @@
     "ETB": 100,
     "ETB_BUNDLE": 150,
     "UPC": 250,
-    "BOOSTER_BUNDLE": 35
+    "BOOSTER_BUNDLE": 49
   },
   "gone_after_misses": 2,
   "source_down_after_failures": 3,
