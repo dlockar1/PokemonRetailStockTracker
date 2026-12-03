@@ -66,13 +66,13 @@
         "id": "1200",
         "name": "Wichita",
         "address": "",
-        "distance_miles": null
+        "distance_miles": 12.5
       }
     ],
     "queries": [
       "pokemon"
     ],
-    "note": "Search 'pokemon' at the warehouse, only items sold and in stock there (1 credit). Warehouse 1200 from the Nov 30 trial; distance and address filled from Costco's warehouse list when missing (1 credit)."
+    "note": "Search 'pokemon' at the warehouse, only items sold and in stock there (1 credit). Warehouse 1200 from the Nov 30 trial; 12.5 mi from 67205 per Costco's warehouse list (Dec 2 run), stored to save a credit."
   },
   "cvs": {
     "stores": [

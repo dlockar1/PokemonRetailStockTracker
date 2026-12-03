@@ -232,9 +232,12 @@ def _costco_items(client, registry, cfg, now, wh, seen, problems) -> list[Observ
         return []
     wid, ids = str(wh["id"]), [x.native_id for x in listings]
     names, online, prices = {}, {}, {}
+    shapes = []        # reply field names, logged while the Costco parsing is being confirmed (no values)
     try:
-        for r in _items(client.call("/api/v1/costco/product", {"item_ids": ids, "include_online_stock": True,
-                                                                "zip": cfg["postal_code"], "include_storefront_status": True})):
+        pdata = client.call("/api/v1/costco/product", {"item_ids": ids, "include_online_stock": True,
+                                                        "zip": cfg["postal_code"], "include_storefront_status": True})
+        shapes.append("product: " + ",".join(sorted(pdata)) + " / item: " + ",".join(sorted((_items(pdata) or [{}])[0])))
+        for r in _items(pdata):
             i = str(_first(r, "item_number", "item_id", "product_id", "id") or "")
             names[i] = _name(r)
             os_ = r.get("online_stock") if isinstance(r.get("online_stock"), dict) else {}
@@ -259,6 +262,7 @@ def _costco_items(client, registry, cfg, now, wh, seen, problems) -> list[Observ
         except SourceError as exc:
             problems.append(f"item {x.native_id}: {exc}")
             continue
+        shapes.append("availability: " + ",".join(sorted(data)))
         locs = _first(data, "warehouses", "results", "locations") or []
         loc = next((w for w in locs if isinstance(w, dict) and str(_first(w, "warehouse_id", "id")) == wid), None) \
             if isinstance(locs, list) else None
@@ -277,7 +281,8 @@ def _costco_items(client, registry, cfg, now, wh, seen, problems) -> list[Observ
             confidence=confidence, price=prices.get(x.native_id), observed_at=now,
             product_url=x.url or f"https://www.costco.com/.product.{x.native_id}.html",
             identity="verified" if identity_ok(x, name) else "unverified", product_name=name,
-            note=f"warehouse status {raw}; {online.get(x.native_id, 'online ?')}"))
+            note=f"warehouse status {raw}; {online.get(x.native_id, 'online ?')}"
+                 + ("" if name and raw != "no answer" else f"; reply fields: {' | '.join(shapes)[:600]}")))
     return out
 
 
