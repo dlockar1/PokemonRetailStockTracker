@@ -154,3 +154,12 @@ def test_summary_lists_qualifying_first_then_leads(cfg, registry):
     assert lines[1].startswith("Dollar General QUALIFIES: 30th Celebration ETB x2 $50.00 - 1 A St")
     assert "lead" in lines[2] and "not sellable" in lines[2]
     assert lines[-1] == "Credits this month: 14 of 1300"
+
+
+def test_paid_checks_pause_until_a_date(cfg):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("America/Chicago")
+    c = {**cfg, "paid_checks": {**cfg["paid_checks"], "times": ["10:00"], "paused_until": "2027-02-01"}}
+    assert cli.paid_slot_due(c, {}, datetime(2027, 1, 31, 10, 5, tzinfo=tz)) is None
+    assert cli.paid_slot_due(c, {}, datetime(2027, 2, 1, 10, 5, tzinfo=tz)) == "2027-02-01 10:00"

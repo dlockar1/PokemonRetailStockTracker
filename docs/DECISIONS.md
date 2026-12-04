@@ -39,6 +39,8 @@
 
 **Dec 3, 2026** (Devon): Booster Bundle limit raised from $35 to **$49** (he bought four 30th Booster Bundles at $50).
 
+**Dec 3, 2026** (Devon): done buying until February, so scheduled paid checks are paused until **Feb 1, 2027** (`paid_checks.paused_until`). The free Best Buy check keeps running; paid-now still works by hand.
+
 Still open (from the handoff): monthly API credit or dollar cap; December purchase budget (optional); whether to expand direct online alerts beyond Amazon; Amazon authorized data source and ASINs; Costco/Ace/Dollar General stock semantics; the full store registry for non-Best Buy retailers.
 
 **Design choices in v0.1:**

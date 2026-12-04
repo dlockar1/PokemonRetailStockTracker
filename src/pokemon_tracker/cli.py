@@ -96,9 +96,12 @@ def _absent(ledger, observations, searched, now) -> list[Observation]:
 
 
 def paid_slot_due(cfg: dict, state: dict, now: datetime) -> str | None:
-    """The twice-daily paid check: the first run inside a slot's window does it, once per slot per day."""
+    """The scheduled paid check: the first run inside a slot's window does it, once per slot per day. Nothing while
+    paused (paid_checks.paused_until, a local date: checks resume that day). Mode paid-now still works."""
     pc = cfg.get("paid_checks") or {}
     local = now.astimezone(ZoneInfo(cfg["timezone"]))
+    if pc.get("paused_until") and local.date().isoformat() < str(pc["paused_until"]):
+        return None
     done = set((state.get("paid") or {}).get("done", []))
     for hhmm in pc.get("times", []):
         h, m = map(int, hhmm.split(":"))

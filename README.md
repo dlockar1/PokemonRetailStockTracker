@@ -27,7 +27,7 @@ No purchasing, no checkout automation and no getting around purchase limits. Onl
 | **Ace Hardware** | Off (Dec 1): 6 credits a check for one product, and Ace's zeros are ambiguous | ETB | Code kept; add `"ace"` to `paid_checks.retailers` in settings to turn it back on |
 | Dick's, Academy, GameStop, Amazon | none | | No permitted structured source: check these by hand |
 
-The paid check runs once a day, in the 10:00 to 10:50 AM CT window. Cost per check (credits, measured Dec 1): Target 6, Dollar General 7, Walmart 17 (+ up to 8 to confirm a store's
+The paid check runs once a day, in the 10:00 to 10:50 AM CT window. **Paused until Feb 1, 2027** (`paid_checks.paused_until`); Best Buy keeps running and paid-now still works by hand. Cost per check (credits, measured Dec 1): Target 6, Dollar General 7, Walmart 17 (+ up to 8 to confirm a store's
 pickup), Costco 3, CVS 4: **about 37-45 per check, ~1,100-1,350 a month**. Hard cap: **1,300 credits a month**, and paid calls stop
 when the account has fewer than 25 left. A 2,500-credit pack ($25) lasts about two and a half months. After each
 check a summary push lists what's in stock, qualifying first, then leads to treat with care. Every store reading is

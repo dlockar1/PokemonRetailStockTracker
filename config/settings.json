@@ -22,6 +22,8 @@
       "10:00"
     ],
     "window_minutes": 50,
+    "paused_until": "2027-02-01",
+    "paused_note": "Devon, Dec 3 2026: done buying until February; scheduled paid checks off until Feb 1, 2027 (they resume that morning). The free Best Buy check keeps running; paid-now still works by hand.",
     "retailers": [
       "target",
       "walmart",
