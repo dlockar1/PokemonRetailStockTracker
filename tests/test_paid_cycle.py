@@ -12,6 +12,9 @@ def test_paid_slot_digest_and_credit_tracking(monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     monkeypatch.setattr("pokemon_tracker.github_api.GitHub", lambda: gh)
     monkeypatch.setattr(cli, "Ntfy", FakeNtfy)
+    real = cli.settings
+    monkeypatch.setattr(cli, "settings", lambda: {**real(), "paid_checks": {k: v for k, v in real()["paid_checks"].items()
+                                                                          if k != "paused_until"}})
     seen = []
 
     class Client:

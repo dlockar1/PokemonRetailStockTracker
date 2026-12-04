@@ -60,8 +60,11 @@ def routes(etb_price=69.99, etb_stores=(101,), upc_price=249.99, upc_stores=(), 
 
 @pytest.fixture
 def cfg():
+    """Real settings, minus any pause, so the paid-check tests (dated Dec 2026) exercise the schedule itself."""
     from pokemon_tracker.core import settings
-    return settings()
+    c = settings()
+    c["paid_checks"] = {k: v for k, v in c["paid_checks"].items() if k != "paused_until"}
+    return c
 
 
 @pytest.fixture
